@@ -372,19 +372,19 @@ requestBuilder.into(imageView);
 Glide的into方法非常复杂，这里无法详细分析，只能写出大致流程，
 以load(String url)为例：
 
-1.into方法会将ImageView封装成一个DrawableImageViewTarget；
-2.构建Request(SingleRequest)对象，并调用request.begin；
-3.在begin方法中通过Engine#load方法载入图片；
-4.根据图片URL、width、height、签名等信息生成一个key，作为缓存的key，并从缓存中查找对应的资源。
-5.在发起请求之前先通过Engine缓存机制获取缓存的资源，通过key查找活动缓存和内存缓存有没有缓存的资源，如果有则直接回调反馈。
-6.如果没有缓存则在EngineJob中构建一个异步任务;
-7.执行Request之前，先检测DiskCache中有没有本地缓存;
-8.如果没有则通过HttpUrlConnection网络请求,返回输入流;
-9.解析输入流InputStream进行采样压缩，最终拿到Bitmap;
-10.对Bitmap转换成Drawable;
-11.构建磁盘缓存
-12.构建内存缓存
-13.最终回到ImageViewTarget的子类DrawableImageViewTarget显示图片
+- 1.into方法会将ImageView封装成一个DrawableImageViewTarget；
+- 2.构建Request(SingleRequest)对象，并调用request.begin；
+- 3.在begin方法中通过Engine#load方法载入图片；
+- 4.根据图片URL、width、height、签名等信息生成一个key，作为缓存的key，并从缓存中查找对应的资源。
+- 5.在发起请求之前先通过Engine缓存机制获取缓存的资源，通过key查找活动缓存和内存缓存有没有缓存的资源，如果有则直接回调反馈。
+- 6.如果没有缓存则在EngineJob中构建一个异步任务;
+- 7.执行Request之前，先检测DiskCache中有没有本地缓存;
+- 8.如果没有则通过HttpUrlConnection网络请求,返回输入流;
+- 9.解析输入流InputStream进行采样压缩，最终拿到Bitmap;
+- 10.对Bitmap转换成Drawable;
+- 11.构建磁盘缓存
+- 12.构建内存缓存
+- 13.最终回到ImageViewTarget的子类DrawableImageViewTarget显示图片
 
 ## Glide缓存机制
 
