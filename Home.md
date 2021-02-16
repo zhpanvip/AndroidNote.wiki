@@ -56,13 +56,46 @@
 
 #### [12.Java 中 Set 与 List 有什么不同?](https://github.com/zhpanvip/AndroidNote/wiki/Java%E9%9B%86%E5%90%88%E6%A1%86%E6%9E%B6#12java-%E4%B8%AD-set-%E4%B8%8E-list-%E6%9C%89%E4%BB%80%E4%B9%88%E4%B8%8D%E5%90%8C)
 
-#### []()
 
-#### []()
 
-### [3.JVM](https://github.com/zhpanvip/AndroidNote/wiki/JVM)
+### JVM
+
+#### [JVM的内存分配](https://github.com/zhpanvip/AndroidNote/wiki/JVM#jvm%E7%9A%84%E5%86%85%E5%AD%98%E5%88%86%E9%85%8D)
+
+#### [Java的垃圾回收机制](https://github.com/zhpanvip/AndroidNote/wiki/JVM#java%E7%9A%84%E5%9E%83%E5%9C%BE%E5%9B%9E%E6%94%B6%E6%9C%BA%E5%88%B6)
+
+#### [JVM类加载的过程](https://github.com/zhpanvip/AndroidNote/wiki/JVM#jvm%E7%B1%BB%E5%8A%A0%E8%BD%BD%E7%9A%84%E8%BF%87%E7%A8%8B)
+
 
 ### [多线程与并发](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91)
+
+#### [volatile关键字的作用以及实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#volatile%E5%85%B3%E9%94%AE%E5%AD%97%E7%9A%84%E4%BD%9C%E7%94%A8%E4%BB%A5%E5%8F%8A%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [synchronized的底层是如何实现的](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#synchronized%E7%9A%84%E5%BA%95%E5%B1%82%E6%98%AF%E5%A6%82%E4%BD%95%E5%AE%9E%E7%8E%B0%E7%9A%84)
+
+#### [synchronized修饰static方法与非static方法有什么区别](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#synchronized%E4%BF%AE%E9%A5%B0static%E6%96%B9%E6%B3%95%E4%B8%8E%E9%9D%9Estatic%E6%96%B9%E6%B3%95%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB)
+
+#### [CAS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#cas%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [AQS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#aqs%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [ReentrantLock的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#reentrantlock%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [ThreadLoacal的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#threadloacal%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [线程池的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#%E7%BA%BF%E7%A8%8B%E6%B1%A0%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [sleep、wait、yield的区别是什么？，wait线程如何唤醒它？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#sleepwaityield%E7%9A%84%E5%8C%BA%E5%88%AB%E6%98%AF%E4%BB%80%E4%B9%88wait%E7%BA%BF%E7%A8%8B%E5%A6%82%E4%BD%95%E5%94%A4%E9%86%92%E5%AE%83)
+
+#### [sleep是可中断的吗？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#sleep%E6%98%AF%E5%8F%AF%E4%B8%AD%E6%96%AD%E7%9A%84%E5%90%97)
+
+#### [有三个线程T1，T2,T3，如何保证它们按顺序执行？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#%E6%9C%89%E4%B8%89%E4%B8%AA%E7%BA%BF%E7%A8%8Bt1t2t3%E5%A6%82%E4%BD%95%E4%BF%9D%E8%AF%81%E5%AE%83%E4%BB%AC%E6%8C%89%E9%A1%BA%E5%BA%8F%E6%89%A7%E8%A1%8C)
+
+#### []()
+
+#### []()
+
+#### []()
 
 ## Android
 
