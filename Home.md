@@ -68,7 +68,17 @@
 
 #### [6.View 刷新机制](https://github.com/zhpanvip/AndroidNote/wiki/%E5%B1%8F%E5%B9%95%E5%88%B7%E6%96%B0%E6%9C%BA%E5%88%B6#6view-%E5%88%B7%E6%96%B0%E6%9C%BA%E5%88%B6)
 
-### [性能优化](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96)
+### 性能优化
+
+#### [1.内存优化策略](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#1%E5%86%85%E5%AD%98%E4%BC%98%E5%8C%96)
+
+#### [2.UI界面及卡顿优化](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#2ui%E7%95%8C%E9%9D%A2%E5%8F%8A%E5%8D%A1%E9%A1%BF%E4%BC%98%E5%8C%96)
+
+#### [3.ANR问题](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#3anr%E9%97%AE%E9%A2%98)
+
+#### [4.包体积优化](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#4%E5%8C%85%E4%BD%93%E7%A7%AF%E4%BC%98%E5%8C%96)
+
+#### [5.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#5android%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
 
 ### 第三方框架实现原理
  
