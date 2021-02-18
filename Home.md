@@ -69,9 +69,9 @@
 
 ### 多线程与并发
 
-#### [volatile关键字的作用以及实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#volatile%E5%85%B3%E9%94%AE%E5%AD%97%E7%9A%84%E4%BD%9C%E7%94%A8%E4%BB%A5%E5%8F%8A%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+#### [JMM与volatile关键字](https://github.com/zhpanvip/AndroidNote/wiki/JMM%E4%B8%8Evolatile%E5%85%B3%E9%94%AE%E5%AD%97)
 
-#### [synchronized的底层是如何实现的](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#synchronized%E7%9A%84%E5%BA%95%E5%B1%82%E6%98%AF%E5%A6%82%E4%BD%95%E5%AE%9E%E7%8E%B0%E7%9A%84)
+#### [synchronized的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/synchronized%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
 #### [synchronized修饰static方法与非static方法有什么区别](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#synchronized%E4%BF%AE%E9%A5%B0static%E6%96%B9%E6%B3%95%E4%B8%8E%E9%9D%9Estatic%E6%96%B9%E6%B3%95%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB)
 
