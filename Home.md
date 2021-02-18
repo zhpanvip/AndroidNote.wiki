@@ -75,18 +75,15 @@
 
 #### [Java Lock机制](https://github.com/zhpanvip/AndroidNote/wiki/Java-Lock%E6%9C%BA%E5%88%B6)
 
-#### [CAS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#cas%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+#### [CAS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Java-Lock%E6%9C%BA%E5%88%B6#cas%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-#### [AQS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#aqs%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+#### [AQS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Java-Lock%E6%9C%BA%E5%88%B6#aqs%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-#### [ReentrantLock的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#reentrantlock%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+#### [ReentrantLock的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Java-Lock%E6%9C%BA%E5%88%B6#reentrantlock%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
 #### [ThreadLoacal的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#threadloacal%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
 #### [线程池的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#%E7%BA%BF%E7%A8%8B%E6%B1%A0%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
-
-#### [synchronized修饰static方法与非static方法有什么区别](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#synchronized%E4%BF%AE%E9%A5%B0static%E6%96%B9%E6%B3%95%E4%B8%8E%E9%9D%9Estatic%E6%96%B9%E6%B3%95%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB)
-
 
 #### [sleep、wait、yield的区别是什么？，wait线程如何唤醒它？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#sleepwaityield%E7%9A%84%E5%8C%BA%E5%88%AB%E6%98%AF%E4%BB%80%E4%B9%88wait%E7%BA%BF%E7%A8%8B%E5%A6%82%E4%BD%95%E5%94%A4%E9%86%92%E5%AE%83)
 
