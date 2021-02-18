@@ -2,6 +2,33 @@
 
 ThreadLocal是一个线程内部的数据存储类，通过它可以在指定的线程中存储数据，且存储的数据只有在该线程中才能获取的到，其他线程无法获取。
 
+### 1.ThreadLocal的基本使用：
+```
+    public static void main(String[] args) throws InterruptedException {
+
+        ThreadLocal<Boolean> threadLocal=new ThreadLocal<>();
+
+        new Thread(){
+            @Override
+            public void run() {
+                super.run();
+                threadLocal.set(true);
+                System.out.println("在子线程中获得threadLocal中的值："+threadLocal.get());
+            }
+        }.start();
+        Thread.sleep(100);
+
+        System.out.println("在主线程中获得threadLocal中的值："+threadLocal.get());
+
+    }
+```
+输出结果：
+
+```
+ 在子线程中获得threadLocal中的值：true
+ 在主线程中获得threadLocal中的值：null
+```
+
 ## ThreadLocal的实现原理
 
 ThreadLocal是一个泛型类。它的重点是有一个ThreadLocalMap的静态内部类和两个核心方法，get和set。
