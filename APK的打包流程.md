@@ -44,18 +44,26 @@
 
 下面具体分析构建流，分为七步（其中编译1-4、打包5-7）：
 
-    1、使用__aapt__工具，编译res/文件，生成编译后的二进制资源文件（.ap_文件）、R.java文件。(目前新版使用aapt2工具,R.java也替换成了R.jar)
+1.aapt过程：使用aapt/aapt2打包res目录资源文件，生成R.java、resources.arsc和res目录。
 
-    2、使用__aidl__工具，根据aidl文件生成对应的Java接口文件
+R.java保存了res目录下所有资源的id，数据类型都是整型，我们在程序中都是通过使用Android API依据R文件中的资源id来获取对应资源
 
-    3、使用__Java Compiler__工具，Java Compiler（俗称javac）将R.java、项目中的代码、Aidl接口文件编译成.class文件。
+2.aidl生成Java文件：AIDL是Android Interface Definition Language的缩写，是Android跨进程通讯的一种方式，该阶段会检索Project中所有的aidl文件，并转换为对应的Java文件。
 
-    4、使用__dex__工具，将上一步产生的.class文件和第三方依赖中的.class编译成.dex文件。(目前新版使用d8工具）
+3.javac编译：使用JDK里的javac编译Project src目录下的Java源文件、R.java以及aidl生成的Java文件，并生成.class文件。
 
-    5、使用__apkbuilder__工具，将编译后的资源（.ap_文件）、dex文件及其他资源文件(例如：so文件、asset文件等)，压缩成一个.apk文件。
+4.生成DEX文件：通过dx工具将.class文件转换为classes.dex，目前的gradle multi-dex编译方式会生成classes2.dex ... classesN.dex。
 
-    6、使用__Jarsigner__工具，读取签名文件，对上一步中产生的apk文件进行签名，生成一个已签名的apk文件。
+5.打包生成APK：使用apkBuilder将resources.arsc、res目录、AndroidManifest.xml、assets目录、dex文件打包成初始APK，具体逻辑是在com.android.sdklib.build.ApkBuilder中实现的。
 
-    7、使用__zipalign__工具,对已签名的apk文件进行体积优化（只有v1签名才有这一步，v2签名的apk会在zipalign后签名被破坏）。
+6.签名apk文件：使用apksigner为APK添加签名信息
+
+7.zipalign优化签名包：使用zipalign工具对签名包进行内存对齐操作，即优化安装包的结构。
+
+
+[Android APK编译打包过程](https://www.jianshu.com/p/a71bd35d6dd9)
+
+
+
 
 
