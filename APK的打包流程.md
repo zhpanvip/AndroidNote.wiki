@@ -13,7 +13,7 @@
 
 3.classes.dex：Dex是DalvikVM executes的缩写，即Android Dalvik执行程序
 
-4.lib：对应Project中的libs目录，包含.so文件。因为本项目为新建项目，没有libs目录，所以解压APK也没有lib
+4.lib：对应Project中的libs目录，包含.so文件。
 
 ## 打包APK用到的工具
 
