@@ -169,6 +169,25 @@
 
 #### [5.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#5android%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
 
+### Framework
+
+#### [Binder机制的实现原理]()
+
+#### [AMS核心分析]()
+
+#### [PMS安装与签名校验]()
+
+#### [WMS核心分析]()
+
+#### [Dalvik虚拟机]()
+
+#### [Fragment核心原理]()
+
+
+
+
+
+
 ### 第三方框架实现原理
  
 [1.Glide实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Glide%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
