@@ -20,7 +20,33 @@ Android系统每隔16ms就会发送一个VSYNC信号（VSYNC：vertical synchron
 - 使用new来实例化View
 对于简单的布局，比如只有一个View的情况，可以考虑直接使用new来实例化View，以此较少解析xml和反射带来的性能损耗
 
-### （2）避免过度绘制
+### （2）异步加载布局
+
+对于布局特别复杂的页面，可以采用异步加载布局的方式来优化提升加载效率。Android为我们提供了 Asynclayoutinflater 把耗时的加载操作在异步线程中完成，最后把加载结果再回调给主线程。
+
+```
+dependencies { implementation "androidx.asynclayoutinflater:asynclayoutinflater:1.0.0" }
+```
+
+```
+new AsyncLayoutInflater(this)
+     .inflate(R.layout.activity_main, null, new AsyncLayoutInflater.OnInflateFinishedListener() { 
+        @Override 
+        public void onInflateFinished(@NonNull View view, int resid, @Nullable ViewGroup parent) { 
+            setContentView(view); 
+            //...... 
+       } 
+});
+```
+**需要注意：**
+
+- 1、使用异步 inflate，那么需要这个 layout 的 parent 的 generateLayoutParams 函数是线程安全的；
+- 2、所有构建的 View 中必须不能创建 Handler 或者是调用 Looper.myLooper；（因为是在异步线程中加载的，异步线程默认没有调用 Looper.prepare ）；
+- 3、AsyncLayoutInflater 不支持设置 LayoutInflater.Factory 或者 LayoutInflater.Factory2； 
+- 4、不支持加载包含 Fragment 的 layout；
+- 5、如果 AsyncLayoutInflater 失败，那么会自动回退到UI线程来加载布局。
+
+### （3）避免过度绘制
 
 过渡绘制是指屏幕上某个像素在同一帧的时间内绘制了多次。在多层次的UI结构里面，如果不可见的UI也在做绘制操作，这就会导致某些像素区域被绘制了多次，这就是很大程度上浪费了CPU和GPU资源。最最常见的过度绘制，就是设置了无用的背景颜色！！！
 
@@ -44,3 +70,4 @@ Android系统每隔16ms就会发送一个VSYNC信号（VSYNC：vertical synchron
 
 - 通过Show GPU Overdraw去检测Overdraw，最终可以通过移除不必要的背景。
 - 通过Hierarchy Viewer去检测渲染效率，去除不必要的嵌套 
+
