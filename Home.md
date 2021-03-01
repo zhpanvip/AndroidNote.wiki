@@ -163,11 +163,13 @@
 
 #### [2.UI界面及卡顿优化](https://github.com/zhpanvip/AndroidNote/wiki/UI%E7%95%8C%E9%9D%A2%E5%8F%8A%E5%8D%A1%E9%A1%BF%E4%BC%98%E5%8C%96)
 
-#### [3.ANR问题](https://github.com/zhpanvip/AndroidNote/wiki/ANR%E9%97%AE%E9%A2%98%E4%BC%98%E5%8C%96)
+#### [3.App启动优化](https://github.com/zhpanvip/AndroidNote/wiki/%E5%90%AF%E5%8A%A8%E4%BC%98%E5%8C%96)
 
-#### [4.包体积优化](https://github.com/zhpanvip/AndroidNote/wiki/%E5%8C%85%E4%BD%93%E7%A7%AF%E4%BC%98%E5%8C%96)
+#### [4.ANR问题](https://github.com/zhpanvip/AndroidNote/wiki/ANR%E9%97%AE%E9%A2%98%E4%BC%98%E5%8C%96)
 
-#### [5.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#5android%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
+#### [5.包体积优化](https://github.com/zhpanvip/AndroidNote/wiki/%E5%8C%85%E4%BD%93%E7%A7%AF%E4%BC%98%E5%8C%96)
+
+#### [6.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#5android%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
 
 ### Framework
 
