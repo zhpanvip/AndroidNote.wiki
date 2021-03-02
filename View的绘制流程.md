@@ -32,6 +32,7 @@ Activity在ActivityThread的performLaunchActivity中创建，创建完成后会�
     }
 ```
 **初始化DecorView**
+
 接下来在Activity的onCreate方法中会通过setContentView初始化DecorView,并将Activity的布局文件添加到DecorView的content布局中。在AppCompactActivity中还为DecorView设置了主题等布局。
 **ViewRootImpl关联DecorView**
 在handleResumeActivity中，通过WindowManager的实现了WindowManagerImpl的addView方法将DecorView添加到了Window，在addView方法中通过WindowManagerGlobal的实例去addView，并且会实例化一个ViewRootImpl,最后把DecorView传递给了ViewRootImpl的setView。ViewRootImpl是DecorView的管理者，负责View树的测量、布局、绘制，以及通过Choreographer来控制View的刷新
