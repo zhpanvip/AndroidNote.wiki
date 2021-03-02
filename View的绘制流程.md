@@ -30,6 +30,7 @@ Activity在ActivityThread的performLaunchActivity中创建，创建完成后会�
         }
         mWindowManager = ((WindowManagerImpl)wm).createLocalWindowManager(this);
     }
+
 ```
 **初始化DecorView**
 
@@ -55,7 +56,7 @@ Activity在ActivityThread的performLaunchActivity中创建，创建完成后会�
             WindowManager.LayoutParams l = r.window.getAttributes();
             if (!a.mWindowAdded) {
                 a.mWindowAdded = true;
-                // 此处将DecorView添加到了WindowManagerImpl中
+                // 此处调用WindowManagerImpl的addView将DecorView添加到了WindowManagerImpl中
                 wm.addView(decor, l);
             } else {           
                 a.onWindowAttributesChanged(l);
@@ -63,6 +64,37 @@ Activity在ActivityThread的performLaunchActivity中创建，创建完成后会�
     }
    // ... 省略无关代码
 }
+```
+
+```
+// WindowManagerImpl
+@Override
+public void addView(@NonNull View view, @NonNull ViewGroup.LayoutParams params) {
+    applyDefaultToken(params);
+    mGlobal.addView(view, params, mContext.getDisplay(), mParentWindow);
+}
+```
+```
+public void addView(View view, ViewGroup.LayoutParams params,
+            Display display, Window parentWindow) {
+
+        // ... 省略无关代码
+
+        ViewRootImpl root;
+        View panelParentView = null;
+
+        synchronized (mLock) {
+            // 初始化ViewRootImpl
+            root = new ViewRootImpl(view.getContext(), display);
+
+            try {
+                // 将DocerView添加到ViewRootImpl
+                root.setView(view, wparams, panelParentView);
+            } catch (RuntimeException e) {
+            
+            }
+        }
+    }
 ```
 
 **PhoneWindow与WindowManagerService建立联系**
