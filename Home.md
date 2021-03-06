@@ -219,6 +219,6 @@
 
 #### [HTTPS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C#https%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-### [项目中遇到的问题](https://github.com/zhpanvip/AndroidNote/wiki/%E9%A1%B9%E7%9B%AE%E4%B8%AD%E9%81%87%E5%88%B0%E7%9A%84%E9%97%AE%E9%A2%98)
+### 项目中遇到的问题
 
-#### []()
+#### [1.一个非静态内部类引起的空指针](https://github.com/zhpanvip/AndroidNote/wiki/%E9%A1%B9%E7%9B%AE%E4%B8%AD%E9%81%87%E5%88%B0%E7%9A%84%E9%97%AE%E9%A2%98)
