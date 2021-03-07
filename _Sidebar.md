@@ -68,6 +68,7 @@
 
 
 ### 多线程与并发
+#### [多线程与并发基础](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91%E5%9F%BA%E7%A1%80)
 
 #### [JMM与volatile关键字](https://github.com/zhpanvip/AndroidNote/wiki/JMM%E4%B8%8Evolatile%E5%85%B3%E9%94%AE%E5%AD%97)
 
@@ -85,11 +86,6 @@
 
 #### [线程池的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/%E7%BA%BF%E7%A8%8B%E6%B1%A0%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-#### [sleep、wait、yield的区别是什么？，wait线程如何唤醒它？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#sleepwaityield%E7%9A%84%E5%8C%BA%E5%88%AB%E6%98%AF%E4%BB%80%E4%B9%88wait%E7%BA%BF%E7%A8%8B%E5%A6%82%E4%BD%95%E5%94%A4%E9%86%92%E5%AE%83)
-
-#### [sleep是可中断的吗？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#sleep%E6%98%AF%E5%8F%AF%E4%B8%AD%E6%96%AD%E7%9A%84%E5%90%97)
-
-#### [有三个线程T1，T2,T3，如何保证它们按顺序执行？](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91#%E6%9C%89%E4%B8%89%E4%B8%AA%E7%BA%BF%E7%A8%8Bt1t2t3%E5%A6%82%E4%BD%95%E4%BF%9D%E8%AF%81%E5%AE%83%E4%BB%AC%E6%8C%89%E9%A1%BA%E5%BA%8F%E6%89%A7%E8%A1%8C)
 
 ## Android
 
