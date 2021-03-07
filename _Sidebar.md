@@ -79,7 +79,7 @@
 
 #### [AQS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/AQS%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-#### [ReentrantLock的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Java-Lock%E6%9C%BA%E5%88%B6#reentrantlock%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+#### [ReentrantLock的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ReentrantLock%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
 #### [ThreadLoacal的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ThreadLoacal%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
