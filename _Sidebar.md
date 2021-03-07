@@ -177,7 +177,7 @@
 
 #### [WMS核心分析](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
 
-#### [Dalvik虚拟机](https://github.com/zhpanvip/AndroidNote/wiki/Dalvik%E8%99%9A%E6%8B%9F%E6%9C%BA)
+#### [Dalvik与ART](https://github.com/zhpanvip/AndroidNote/wiki/Dalvik%E4%B8%8EART)
 
 #### [Fragment核心原理]()
 
