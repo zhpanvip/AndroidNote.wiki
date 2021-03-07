@@ -83,7 +83,72 @@ public native int pageSize();
 //传入一个对象的class并创建该实例对象，但不会调用构造方法
 public native Object allocateInstance(Class cls) throws InstantiationException;
 ```
-### 3.类和实例对象以及变量的操作，主要方法如下
+### 3.CAS 操作相关
+CAS是一些CPU直接支持的指令，也就是我们前面分析的无锁操作，在Java中无锁操作CAS基于以下3个方法实现，在稍后讲解Atomic系列内部方法是基于下述方法的实现的。
+
+```
+//第一个参数o为给定对象，offset为对象内存的偏移量，通过这个偏移量迅速定位字段并设置或获取该字段的值，
+//expected表示期望值，x表示要设置的值，下面3个方法都通过CAS原子指令执行操作。
+public final native boolean compareAndSwapObject(Object o, long offset,Object expected, Object x);                                                                                                  
+
+public final native boolean compareAndSwapInt(Object o, long offset,int expected,int x);
+
+public final native boolean compareAndSwapLong(Object o, long offset,long expected,long x);
+```
+这里还需介绍Unsafe类中JDK 1.8新增的几个方法，它们的实现是基于上述的CAS方法，如下
+```
+//1.8新增，给定对象o，根据获取内存偏移量指向的字段，将其增加delta，
+ //这是一个CAS操作过程，直到设置成功方能退出循环，返回旧值
+ public final int getAndAddInt(Object o, long offset, int delta) {
+     int v;
+     do {
+         //获取内存中最新值
+         v = getIntVolatile(o, offset);
+       //通过CAS操作
+     } while (!compareAndSwapInt(o, offset, v, v + delta));
+     return v;
+ }
+
+//1.8新增，方法作用同上，只不过这里操作的long类型数据
+ public final long getAndAddLong(Object o, long offset, long delta) {
+     long v;
+     do {
+         v = getLongVolatile(o, offset);
+     } while (!compareAndSwapLong(o, offset, v, v + delta));
+     return v;
+ }
+
+ //1.8新增，给定对象o，根据获取内存偏移量对于字段，将其 设置为新值newValue，
+ //这是一个CAS操作过程，直到设置成功方能退出循环，返回旧值
+ public final int getAndSetInt(Object o, long offset, int newValue) {
+     int v;
+     do {
+         v = getIntVolatile(o, offset);
+     } while (!compareAndSwapInt(o, offset, v, newValue));
+     return v;
+ }
+
+// 1.8新增，同上，操作的是long类型
+ public final long getAndSetLong(Object o, long offset, long newValue) {
+     long v;
+     do {
+         v = getLongVolatile(o, offset);
+     } while (!compareAndSwapLong(o, offset, v, newValue));
+     return v;
+ }
+
+ //1.8新增，同上，操作的是引用类型数据
+ public final Object getAndSetObject(Object o, long offset, Object newValue) {
+     Object v;
+     do {
+         v = getObjectVolatile(o, offset);
+     } while (!compareAndSwapObject(o, offset, v, newValue));
+     return v;
+ }
+
+```
+
+### 4.类和实例对象以及变量的操作，主要方法如下
 ```
 //获取字段f在实例对象中的偏移量
 public native long objectFieldOffset(Field f);
@@ -114,9 +179,6 @@ public native int getIntVolatile(Object o, long offset);
 
 //与putIntVolatile一样，但要求被操作字段必须有volatile修饰
 public native void putOrderedInt(Object o,long offset,int x);
-————————————————
-版权声明：本文为CSDN博主「zejian_」的原创文章，遵循CC 4.0 BY-SA版权协议，转载请附上原文出处链接及本声明。
-原文链接：https://blog.csdn.net/javazejian/article/details/72772470
 ```
 
 
@@ -129,5 +191,81 @@ public native void putOrderedInt(Object o,long offset,int x);
 - AtomicLong：原子更新长整型
 
 这3个类的实现原理和使用方式几乎是一样的，这里我们以AtomicInteger为例进行分析，AtomicInteger主要是针对int类型的数据执行原子操作，它提供了原子自增方法、原子自减方法以及原子赋值方法等.
+
+```
+public class AtomicInteger extends Number implements java.io.Serializable {
+    private static final long serialVersionUID = 6214790243416807050L;
+
+    // 获取指针类Unsafe
+    private static final Unsafe unsafe = Unsafe.getUnsafe();
+
+    //下述变量value在AtomicInteger实例对象内的内存偏移量
+    private static final long valueOffset;
+
+    static {
+        try {
+           //通过unsafe类的objectFieldOffset()方法，获取value变量在对象内存中的偏移
+           //通过该偏移量valueOffset，unsafe类的内部方法可以获取到变量value对其进行取值或赋值操作
+            valueOffset = unsafe.objectFieldOffset
+                (AtomicInteger.class.getDeclaredField("value"));
+        } catch (Exception ex) { throw new Error(ex); }
+    }
+   //当前AtomicInteger封装的int变量value
+    private volatile int value;
+
+    public AtomicInteger(int initialValue) {
+        value = initialValue;
+    }
+    public AtomicInteger() {
+    }
+   //获取当前最新值，
+    public final int get() {
+        return value;
+    }
+    //设置当前值，具备volatile效果，方法用final修饰是为了更进一步的保证线程安全。
+    public final void set(int newValue) {
+        value = newValue;
+    }
+    //最终会设置成newValue，使用该方法后可能导致其他线程在之后的一小段时间内可以获取到旧值，有点类似于延迟加载
+    public final void lazySet(int newValue) {
+        unsafe.putOrderedInt(this, valueOffset, newValue);
+    }
+   //设置新值并获取旧值，底层调用的是CAS操作即unsafe.compareAndSwapInt()方法
+    public final int getAndSet(int newValue) {
+        return unsafe.getAndSetInt(this, valueOffset, newValue);
+    }
+   //如果当前值为expect，则设置为update(当前值指的是value变量)
+    public final boolean compareAndSet(int expect, int update) {
+        return unsafe.compareAndSwapInt(this, valueOffset, expect, update);
+    }
+    //当前值加1返回旧值，底层CAS操作
+    public final int getAndIncrement() {
+        return unsafe.getAndAddInt(this, valueOffset, 1);
+    }
+    //当前值减1，返回旧值，底层CAS操作
+    public final int getAndDecrement() {
+        return unsafe.getAndAddInt(this, valueOffset, -1);
+    }
+   //当前值增加delta，返回旧值，底层CAS操作
+    public final int getAndAdd(int delta) {
+        return unsafe.getAndAddInt(this, valueOffset, delta);
+    }
+    //当前值加1，返回新值，底层CAS操作
+    public final int incrementAndGet() {
+        return unsafe.getAndAddInt(this, valueOffset, 1) + 1;
+    }
+    //当前值减1，返回新值，底层CAS操作
+    public final int decrementAndGet() {
+        return unsafe.getAndAddInt(this, valueOffset, -1) - 1;
+    }
+   //当前值增加delta，返回新值，底层CAS操作
+    public final int addAndGet(int delta) {
+        return unsafe.getAndAddInt(this, valueOffset, delta) + delta;
+    }
+   //省略一些不常用的方法....
+}
+```
+通过上述的分析，可以发现AtomicInteger原子类的内部几乎是基于前面分析过Unsafe类中的CAS相关操作的方法实现的，这也同时证明AtomicInteger是基于无锁实现的，这里重点分析自增操作实现过程，其他方法自增实现原理一样。
+
 
 参考链接：https://blog.csdn.net/javazejian/article/details/72772470
