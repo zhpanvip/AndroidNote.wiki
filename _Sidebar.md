@@ -117,7 +117,7 @@
 
 #### [13.HandlerThread是什么？](https://github.com/zhpanvip/AndroidNote/wiki/HandlerThread%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-#### [14.IntentService是什么？](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E7%9B%B8%E5%85%B3#14intentservice%E6%98%AF%E4%BB%80%E4%B9%88)
+#### [14.IntentService是什么？](https://github.com/zhpanvip/AndroidNote/wiki/IntentService%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
 #### [15.IdleHandler是什么？](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E7%9B%B8%E5%85%B3#15idlehandler%E6%98%AF%E4%BB%80%E4%B9%88)
 
