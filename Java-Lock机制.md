@@ -1,3 +1,120 @@
+## Lock接口
+synchronized属于隐式锁，即锁的持有与释放都是隐式的，我们无需干预，而本篇我们要讲解的是显式锁，即锁的持有和释放都必须由我们手动编写。在Java 1.5中，官方在concurrent并发包中加入了Lock接口，该接口中提供了lock()方法和unLock()方法对显式加锁和显式释放锁操作进行支持，简单了解一下代码编写，如下：
+
+```
+Lock lock = new ReentrantLock();
+lock.lock();
+try{
+    //临界区......
+}finally{
+    lock.unlock();
+}
+```
+
+正如代码所显示(ReentrantLock是Lock的实现类，稍后分析)，当前线程使用lock()方法与unlock()对临界区进行包围，其他线程由于无法持有锁将无法进入临界区直到当前线程释放锁，注意unlock()操作必须在finally代码块中，这样可以确保即使临界区执行抛出异常，线程最终也能正常释放锁，Lock接口还提供了锁以下相关方法
+```
+public interface Lock {
+    //加锁
+    void lock();
+
+    //解锁
+    void unlock();
+
+    //可中断获取锁，与lock()不同之处在于可响应中断操作，即在获
+    //取锁的过程中可中断，注意synchronized在获取锁时是不可中断的
+    void lockInterruptibly() throws InterruptedException;
+
+    //尝试非阻塞获取锁，调用该方法后立即返回结果，如果能够获取则返回true，否则返回false
+    boolean tryLock();
+
+    //根据传入的时间段获取锁，在指定时间内没有获取锁则返回false，如果在指定时间内当前线程未被中并断获取到锁则返回true
+    boolean tryLock(long time, TimeUnit unit) throws InterruptedException;
+
+    //获取等待通知组件，该组件与当前锁绑定，当前线程只有获得了锁
+    //才能调用该组件的wait()方法，而调用后，当前线程将释放锁。
+    Condition newCondition();
+}
+
+```
+
+## 重入锁ReetrantLock
+
+重入锁ReetrantLock，JDK 1.5新增的类，实现了Lock接口，作用与synchronized关键字相当，但比synchronized更加灵活。ReetrantLock本身也是一种支持重进入的锁，即该锁可以支持一个线程对资源重复加锁，同时也支持公平锁与非公平锁。所谓的公平与非公平指的是在请求先后顺序上，先对锁进行请求的就一定先获取到锁，那么这就是公平锁，反之，如果对于锁的获取并没有时间上的先后顺序，如后请求的线程可能先获取到锁，这就是非公平锁，一般而言非，非公平锁机制的效率往往会胜过公平锁的机制，但在某些场景下，可能更注重时间先后顺序，那么公平锁自然是很好的选择。需要注意的是ReetrantLock支持对同一线程重加锁，但是加锁多少次，就必须解锁多少次，这样才可以成功释放锁。下面看看ReetrantLock的简单使用案例：
+```
+public class ReenterLock implements Runnable{
+    public static ReentrantLock lock=new ReentrantLock();
+    public static int i=0;
+    @Override
+    public void run() {
+        for(int j=0;j<10000000;j++){
+            lock.lock();
+            //支持重入锁
+            lock.lock();
+            try{
+                i++;
+            }finally{
+                //执行两次解锁
+                lock.unlock();
+                lock.unlock();
+            }
+        }
+    }
+    public static void main(String[] args) throws InterruptedException {
+        ReenterLock tl=new ReenterLock();
+        Thread t1=new Thread(tl);
+        Thread t2=new Thread(tl);
+        t1.start();t2.start();
+        t1.join();t2.join();
+        //输出结果：20000000
+        System.out.println(i);
+    }
+}
+
+```
+ReenterLock的用法还是非常简单的，除了实现Lock接口的方法，ReenterLock其他方法说明如下
+```
+//查询当前线程保持此锁的次数。
+int getHoldCount() 
+
+//返回目前拥有此锁的线程，如果此锁不被任何线程拥有，则返回 null。      
+protected  Thread   getOwner(); 
+
+//返回一个 collection，它包含可能正等待获取此锁的线程，其内部维持一个队列，这点稍后会分析。      
+protected  Collection<Thread>   getQueuedThreads(); 
+
+//返回正等待获取此锁的线程估计数。   
+int getQueueLength();
+
+// 返回一个 collection，它包含可能正在等待与此锁相关给定条件的那些线程。
+protected  Collection<Thread>   getWaitingThreads(Condition condition); 
+
+//返回等待与此锁相关的给定条件的线程估计数。       
+int getWaitQueueLength(Condition condition);
+
+// 查询给定线程是否正在等待获取此锁。     
+boolean hasQueuedThread(Thread thread); 
+
+//查询是否有些线程正在等待获取此锁。     
+boolean hasQueuedThreads();
+
+//查询是否有些线程正在等待与此锁有关的给定条件。     
+boolean hasWaiters(Condition condition); 
+
+//如果此锁的公平设置为 true，则返回 true。     
+boolean isFair() 
+
+//查询当前线程是否保持此锁。      
+boolean isHeldByCurrentThread() 
+
+//查询此锁是否由任意线程保持。        
+boolean isLocked()  
+
+```
+
+实际上ReetrantLock是基于AQS并发框架实现的,我们先深入了解AQS，然后一步步揭开ReetrantLock的内部实现原理。
+
+
+
 ## 了解各种锁
 ### 自旋锁
 
@@ -94,3 +211,5 @@ nonfairTryAcquire方法增加了再次获取同步状态的处理逻辑：通过
 ReentrantLock的构造函数中，默认的无参构造函数将会把Sync对象创建为NonfairSync对象，这是一个“非公平锁”；而另一个构造函数ReentrantLock(boolean fair)传入参数为true时将会把Sync对象创建为“公平锁”FairSync。
 
 nonfairTryAcquire(int acquires)方法，对于非公平锁，只要CAS设置同步状态成功，则表示当前线程获取了锁，而公平锁则不同。tryAcquire方法，该方法与nonfairTryAcquire(int acquires)比较，唯一不同的位置为判断条件多了hasQueuedPredecessors()方法，即加入了同步队列中当前节点是否有前驱节点的判断，如果该方法返回true，则表示有线程比当前线程更早地请求获取锁，因此需要等待前驱线程获取并释放锁之后才能继续获取锁。
+
+参考链接：https://blog.csdn.net/javazejian/article/details/75043422
