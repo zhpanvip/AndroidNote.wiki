@@ -74,8 +74,6 @@
 
 #### [synchronized的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/synchronized%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
-#### [Java Lock机制](https://github.com/zhpanvip/AndroidNote/wiki/Java-Lock%E6%9C%BA%E5%88%B6)
-
 #### [CAS、Unsafe类以及Automic并发包](https://github.com/zhpanvip/AndroidNote/wiki/CAS%E3%80%81UnSafe%E7%B1%BB%E5%8D%B3Automic%E5%B9%B6%E5%8F%91%E5%8C%85)
 
 #### [AQS的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/AQS%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
