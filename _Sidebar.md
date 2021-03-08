@@ -189,7 +189,11 @@
 
 #### [Activity启动流程](https://github.com/zhpanvip/AndroidNote/wiki/Activity%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
 
+### Jetpack
 
+#### [1.ViewModel的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ViewModel%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+
+#### [2.WorkManager的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/WorkManager%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 
 
 ### 第三方框架实现原理
