@@ -78,10 +78,15 @@ CLH队列锁也是一种基于链表的可扩展、高性能、公平的自旋�
 - 2.线程A对tail域调用getAndSet方法，使自己成为队列的尾部，同时获取一个指向其前驱结点的引用myPred
 
 ![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh2.png)
+
 线程B需要获得锁，同样的流程再来一遍
+
 ![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh3.png)
+
 - 3.线程就在前驱结点的locked字段上旋转，直到前驱结点释放锁(前驱节点的锁值 locked == false)
+
 - 4.当一个线程需要释放锁时，将当前结点的locked域设置为false，同时回收前驱结点
+
 ![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh4.png)
 
 如上图所示，前驱结点释放锁，线程A的myPred所指向的前驱结点的locked字段变为false，线程A就可以获取到锁。
