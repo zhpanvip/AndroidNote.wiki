@@ -180,3 +180,5 @@ ViewRoot并不属于View树的一份子。从源码实现上来看，它既是�
 **总结**
 
 Activity就像个控制器，不负责视图部分。Window像个承载器，装着内部视图。DecorView就是个顶级视图，是所有View的最外层布局。ViewRoot像个连接器，负者沟通，通过硬件感知来通知视图，进行用户之间的交互。
+
+来源：https://github.com/Omooo/Android_QA/blob/master/Answer.md#android_base_1
