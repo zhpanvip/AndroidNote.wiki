@@ -1,10 +1,17 @@
-学习AQS的必要性 
+## 学习AQS的必要性 
 
 队列同步器AbstractQueuedSynchronizer（以下简称同步器或AQS），是用来构建锁或者其他同步组件的基础框架，它使用了一个int成员变量表示同步状态，通过内置的FIFO队列来完成资源获取线程的排队工作。并发包的大师（Doug Lea）期望它能够成为实现大部分同步需求的基础。
 
-AQS使用方式和其中的设计模式
+## AQS使用方式和其中的设计模式
  
-AQS的主要使用方式是继承，子类通过继承AQS并实现它的抽象方法来管理同步状态，在AQS里由一个int型的state来代表这个状态，在抽象方法的实现过程中免不了要对同步状态进行更改，这时就需要使用同步器提供的3个方法（getState()、setState(int newState)和compareAndSetState(int expect,int update)）来进行操作，因为它们能够保证状态的改变是安全的。
+AQS的主要使用方式是继承，子类通过继承AQS并实现它的抽象方法来管理同步状态，在AQS里有一个int型的state来代表这个状态，在抽象方法的实现过程中免不了要对同步状态进行更改，这时就需要使用同步器提供的3个方法（getState()、setState(int newState)和compareAndSetState(int expect,int update)）来进行操作，因为它们能够保证状态的改变是安全的。
+
+```
+/**
+ * The synchronization state.
+ */
+private volatile int state;
+```
 
 在实现上，子类推荐被定义为自定义同步组件的静态内部类，AQS自身没有实现任何同步接口，它仅仅是定义了若干同步状态获取和释放的方法来供自定义同步组件使用，同步器既可以支持独占式地获取同步状态，也可以支持共享式地获取同步状态，这样就可以方便实现不同类型的同步组件（ReentrantLock、ReentrantReadWriteLock和CountDownLatch等）。
 
@@ -16,31 +23,41 @@ AQS的主要使用方式是继承，子类通过继承AQS并实现它的抽象�
 
 实现者需要继承同步器并重写指定的方法，随后将同步器组合在自定义同步组件的实现中，并调用同步器提供的模板方法，而这些模板方法将会调用使用者重写的方法。
 
-模板方法模式
+## 模板方法模式
 
 同步器的设计基于模板方法模式。模板方法模式的意图是，定义一个操作中的算法的骨架，而将一些步骤的实现延迟到子类中。模板方法使得子类可以不改变一个算法的结构即可重定义该算法的某些特定步骤。我们最常见的就是Spring框架里的各种Template。
 
-实际例子
-
-我们开了个蛋糕店，蛋糕店不能只卖一种蛋糕呀，于是我们决定先卖奶油蛋糕，芝士蛋糕和慕斯蛋糕。三种蛋糕在制作方式上一样，都包括造型，烘焙和涂抹蛋糕上的东西。所以可以定义一个抽象蛋糕模型
-
-然后就可以批量生产三种蛋糕
 
 
-
-
-这样一来，不但可以批量生产三种蛋糕，而且如果日后有扩展，只需要继承抽象蛋糕方法就可以了，十分方便，我们天天生意做得越来越赚钱。突然有一天，我们发现市面有一种最简单的小蛋糕销量很好，这种蛋糕就是简单烘烤成型就可以卖，并不需要涂抹什么食材，由于制作简单销售量大，这个品种也很赚钱，于是我们也想要生产这种蛋糕。但是我们发现了一个问题，抽象蛋糕是定义了抽象的涂抹方法的，也就是说扩展的这种蛋糕是必须要实现涂抹方法，这就很鸡儿蛋疼了。怎么办？我们可以将原来的模板修改为带钩子的模板。
-
-做小蛋糕的时候通过flag来控制是否涂抹，其余已有的蛋糕制作不需要任何修改可以照常进行。
-
-AQS中的方法
-模板方法
+## AQS中的方法
+### 1.模板方法
 实现自定义同步组件时，将会调用同步器提供的模板方法，
 
+| 方法名称 | 描述 |
+|--|--|
+| void acquire(int arg) | 独占式获取同步状态，如果当前线程获取同步状态成功，则由该方法返回。否则，进入进入同步队列等待。该方法将会调用重写tryAcquire(int arg)方法 |
+| void acquireInterruptibly(int arg) | 与acquire(int arg)相同，但是该方法相应中断，当前线程未获取到同步状态而进入队列中，如果当前线程被中断，则方法会抛出InterrputedException并返回。 |
+| boolean tryAcquireNanos(int arg, long nanosTimeout) |在acqureInterruptibly(int arg)基础上增加了超时限制，如果当前线程在超时时间内没有获取到同步状态，那么将返回false，如果获取到就返回true  |
+| void acquireShared(int arg) |共享式的获取同步状态，如果当前线程未获取到同步状态，将会进入同步队列等待，与独占式获取的主要区别在于同一时刻可以有多个线程获取到同步状态。  |
+| void acquireSharedInterruptibly(int arg) | 与acquireShared(int arg)相同，该方法相应中断 |
+| boolean tryAcquireSharedNanos(int arg,long nanos) | 在acquireSharedInterruptibly(int arg)基础上增加了超时限制  |
+| boolean release(int arg) | 独占式的释放同步状态，该方法会在释放同步状态之后，将同步队列中第一个节点包含的线程唤醒 |
+| boolean releaseShared(int arg) | 共享式的释放同步状态 |
+| Collection<Thread> getQueuedThreads() | 获取等待在同步队列上的线程集合 |
+
 这些模板方法同步器提供的模板方法基本上分为3类：独占式获取与释放同步状态、共享式获取与释放、同步状态和查询同步队列中的等待线程情况。
-可重写的方法
- 
-访问或修改同步状态的方法
+
+### 2.可重写的方法
+
+| 方法名称 | 描述 |
+|--|--|
+| protected boolean trayAcquire(int arg) | 独占式获取同步状态，实现该方法需要查询当前状态并判断同步状态是否符合预期，然后再进行CAS设置同步状态 |
+| protected boolean tryRelease(int arg) | 独占式释放同步状态，等待获取同步状态的线程将有机会获取到同步状态 |
+| protected int tryAcquireShared(int arg) | 共享式获取同步状态，返回大于等于0的值表示获取成功，反之获取失败 |
+| protected boolean tryReleaseShared(int arg) | 共享式释放同步状态 |
+ | protected boolean isHeldExclusively() | 当前同步器是否在独占模式下被线程占用，一般该方法表示是否被当前线程所独占 |
+
+### 3.访问或修改同步状态的方法
 
 重写同步器指定的方法时，需要使用同步器提供的如下3个方法来访问或修改同步状态。
 
@@ -48,7 +65,7 @@ AQS中的方法
 - setState(int newState)：设置当前同步状态。
 - compareAndSetState(int expect,int update)：使用CAS设置当前状态，该方法能够保证状态设置的原子性。 
 
-CLH队列锁 
+## CLH队列锁 
 
 CLH队列锁即Craig, Landin, and Hagersten (CLH) locks。
 
@@ -57,10 +74,15 @@ CLH队列锁也是一种基于链表的可扩展、高性能、公平的自旋�
 当一个线程需要获取锁时：
 
 - 1.创建一个的QNode，将其中的locked设置为true表示需要获取锁，myPred表示对其前驱结点的引用
+![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh1.png)
+- 2.线程A对tail域调用getAndSet方法，使自己成为队列的尾部，同时获取一个指向其前驱结点的引用myPred
 
-- 2.线程A对tail域调用getAndSet方法，使自己成为队列的尾部，同时获取一个指向其前驱结点的引用myPred线程B需要获得锁，同样的流程再来一遍
+![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh2.png)
+线程B需要获得锁，同样的流程再来一遍
+![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh3.png)
 - 3.线程就在前驱结点的locked字段上旋转，直到前驱结点释放锁(前驱节点的锁值 locked == false)
 - 4.当一个线程需要释放锁时，将当前结点的locked域设置为false，同时回收前驱结点
+![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/clh4.png)
 
 如上图所示，前驱结点释放锁，线程A的myPred所指向的前驱结点的locked字段变为false，线程A就可以获取到锁。
 
