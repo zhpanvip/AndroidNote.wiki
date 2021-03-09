@@ -167,6 +167,8 @@
 
 #### [5.包体积优化](https://github.com/zhpanvip/AndroidNote/wiki/%E5%8C%85%E4%BD%93%E7%A7%AF%E4%BC%98%E5%8C%96)
 
+#### [APK打包流程](https://github.com/zhpanvip/AndroidNote/wiki/APK%E7%9A%84%E6%89%93%E5%8C%85%E6%B5%81%E7%A8%8B)
+
 #### [6.电池电量优化]()
 
 #### [7.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
