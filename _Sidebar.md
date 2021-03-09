@@ -169,7 +169,7 @@
 
 #### [6.电池电量优化]()
 
-#### [7.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96#5android%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
+#### [7.Android屏幕适配](https://github.com/zhpanvip/AndroidNote/wiki/%E5%B1%8F%E5%B9%95%E9%80%82%E9%85%8D)
 
 ### Framework
 
