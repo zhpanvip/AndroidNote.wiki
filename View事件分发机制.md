@@ -1,17 +1,34 @@
 ## View事件分发
 ### 1.事件分发机制流程
+
 Android系统中的输入事件为InputEvent,InputEvent又分为KeyEvent和MotionEvent。KeyEvent对应着键盘输入事件，而MotionEvent则对应着屏幕触摸事件。这两种事件都由InputManager统一分发。
+
 在系统启动时，SystemServer会启动窗口管理服务WindowManagerService,在WindowManagerService中会起动输入管理器InputManager来负责监控键盘消息。
 InputManager负责从硬件接受输入事件，并将事件分发给当前激活的窗口处理，而InputManager与Window之间的通信是通过ViewRootImpl类实现的。
+
 ActivityThread负责启动Activity，在performaLaunchActivity流程中，ActivityThread会为Activity创建PhoneWindow和DocerView，然后在handleResumeActivity()中会将PhoneWindow和InputManagerService建立起链接，保证UI可见时能够对输入事件进行正确的分发。
 
 当InputManager监控到硬件层的输入事件时，会通知ViewRootImpl对事件进行底层分发。
+
+在最新的 Android 系统中，事件是由InputStage来分别处理，它们都有一个回调接口 onProcess 函数，这些都声明在 ViewRootImpl 内部类里面，并且在 setView 里面进行注册，比如有 ViewPreImeInputStage 用于分发 KeyEvent，这里我们重点关注与 MotionEvent 事件分发相关的 ViewPostImeInputStage。在它的 onProcess 函数中，如果判断事件类型是 SOURCE_CLASS_POINTER，即触摸屏的 MotionEvent 事件，就会调用 mView 的 dispatchPointerEvent 方法处理。
 
 UI层级的事件分发 作为 完整事件分发流程的一部分，发生在ViewPostImeInputStage.processPointerEvent
 
 ```java
 // ViewRootImpl
 final class ViewPostImeInputStage extends InputStage {
+
+   @Override
+   protected int onProcess(QueuedInputEvent q) {
+       if (q.mEvent instanceof KeyEvent) {
+           return processKeyEvent(q);
+       } else {
+           final int source = q.mEvent.getSource();
+           if ((source & InputDevice.SOURCE_CLASS_POINTER) != 0) {
+               return processPointerEvent(q);
+           } 
+       }
+   }
 
   private int processPointerEvent(QueuedInputEvent q) {
     // 让顶层的View开始事件分发
@@ -21,7 +38,10 @@ final class ViewPostImeInputStage extends InputStage {
   }
 }
 ```
+也就是说事件分发最开始是传递给 DecorView 的，DecorView 的 dispatchTouchEvent 是传给 Window Callback 接口方法 dispatchTouchEvent，而 Activity 实现了 Window Callback 接口，在 Activity 的 dispatchTouchEvent 方法里，是调到 Window 的 dispatchTouchEvent，Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView，DecorView 在它的 superDispatchTouchEvent 把事件转交给了 ViewGroup。
+
 这个顶层的View其实就是DecorView，DecorView实际上就是Activity中Window的根布局，它是一个FrameLayout。
+
 DocerView在接受到事件后首先分发给了Activity，Activity又将事件分发给了Window，最终Window又将事件交回给DocerView，在接下来就是UI层的事件分发了。
 
 **（1)事件分发的流程**
