@@ -227,8 +227,13 @@ public boolean onTouchEvent(MotionEvent event) {
 当你添加了一些点击操作，例如像setOnClickListener这样的，它会调用performClick才可以完成onClick方法的调用，但你重写了onTouch，就有可能使得performClick没有被调用，这样这些点击操作就没办法完成了，所以就会有了这个警告。
 
 参考
+
+[一文读懂Android View事件分发机制](https://www.jianshu.com/p/238d1b753e64)
+
 [反思|Android 事件分发机制的设计与实现](https://juejin.cn/post/6844903926446161927)
+
 [反思｜Android 事件拦截机制的设计与实现](https://juejin.cn/post/6844904128397705230)
+
 [图解 Android 事件分发机制](https://www.jianshu.com/p/e99b5e8bd67b)
 
 
