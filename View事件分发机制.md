@@ -214,30 +214,83 @@ public boolean performClick() {
 public boolean dispatchTouchEvent(MotionEvent ev) {
     boolean handled = false;
     if (actionMasked == MotionEvent.ACTION_DOWN) {
-        // 清除TouchTarget
+        // 如果是Down事件，事先置空mFirstTouchTarget
         cancelAndClearTouchTargets(ev);
         // 重置是否允许拦截的拦截标记
         resetTouchState();
     }
     final boolean intercepted;
+    // 如果是DOWN事件，那么此时mFirstTouchTarget一定为null，且
     if (actionMasked == MotionEvent.ACTION_DOWN
             || mFirstTouchTarget != null) {
+            // 1.如果是DOWN事件，那么一定能走到这里来，调用自身的onInterceptTouchEvent询问是否要对事件拦截，如果此时，
+            //   我们拦截了事件拦截了事件会怎样呢？intercepted为true，那么下边FLAG位置的if语句一定不会执行，造成的结果是
+            //   mFirstTouchTarget无法被赋值，即后续的MOVE事件序列mFirstTouchTarget恒为null。
+            // 2.如果不是DOWN事件，能进到这里那么mFirstTouchTarget必定不为null，也说明该ViewGroup一定没有拦截DOWN事件
             intercepted = onInterceptTouchEvent(ev);
         } else {
             intercepted = false;
         }
     } else {
         intercepted = true;
-    }  
-    
-    if (!intercepted) { // 当前ViewGroup不拦截事件，即走上述的第二条路，向子View分发事件  
+    } 
+
+
+    // 打一个FLAG 
+    // 注意此处的条件!!!!，此处的intercepted是理解事件分发的关键因素,根据上边分析的条件思考一下intercepted什么时候是false，什么时候是true？
+    // 可以来分情况讨论
+    // (1)如果是DOWN事件，那么拦截了DOWN事件intercepted为true，否则为false
+    // (2)如果非DOWN事件，mFirstTouchTarget不为null，那么拦截了事件则为true，否则为false
+    // (3)如果不是DOWN事件，且mFirstTouchTarget为null，那么intercepted一定为false
+    // 对上边的三种情况以此执行下边的代码，分析会有什么样的结果
+    if (!intercepted) { 
+        // 别管前面的条件如何，能走到这里来，意味着当前ViewGroup不拦截事件，即走上述的第二条路，向子View分发事件  
         // DFS遍历View树查找消费事件的View
         for (int i = childrenCount - 1; i >= 0; i--) {
           final int childIndex = getAndVerifyPreorderedIndex(childrenCount, i, customOrder);
           final View child = getAndVerifyPreorderedView(preorderedList, children, childIndex);
+          // 检查View是否能接收事件，即事件的坐标在子View内，并且View没有在执行动画
+          if (!child.canReceivePointerEvents()|| !isTransformedTouchPointInView(x, y, child, null)) {
+               ev.setTargetAccessibilityFocus(false);
+               continue;
+         }
 
+         // 代码能执行到此处说明已经查找到了符合条件的子View
+
+         // 查找到目标View之后，通过dispatchTransformedTouchEvent开始向子View分发事件,
+         // 即可以理解为调用child的dispatchTouchEvent方法，并将child的dispatchTouchEvent返回值返回
+         // 那么dispatchTransformedTouchEvent的返回值就意味着子View是否消费了事件。
+         if (dispatchTransformedTouchEvent(ev, false, child, idBitsToAssign)) {
+               // 走到这里说明子View中消费了事件，那么就将该View保存到mFirstTouchTarget中，
+               // 该保存操作是在addTouchTarget方法中完成
+               newTouchTarget = addTouchTarget(child, idBitsToAssign);
+               alreadyDispatchedToNewTouchTarget = true;
+               // 结束分发流程
+               break;
+         }
+         // 代码能走到此处说明子View没有消费事件，那可以接着执行后边的代码了
        }
-    }
+    } 
+   // mFirstTouchTarget为null，说明没有子View消费事件
+   if (mFirstTouchTarget == null) {
+        // 调用dispatchTransformedTouchEvent方法,注意这里child的参数是null，
+        // 即走上述中的第一条路，调用super.dispatchTouchEvent方法把事件交给自身View处理
+        handled = dispatchTransformedTouchEvent(ev, canceled, null,TouchTarget.ALL_POINTER_IDS);
+   } else {  
+        // 能走到此处说明
+        TouchTarget target = mFirstTouchTarget;
+        while (target != null) {
+           final TouchTarget next = target.next;
+           if (alreadyDispatchedToNewTouchTarget && target == newTouchTarget) {
+               handled = true;
+           } else {
+              final boolean cancelChild = resetCancelNextUpFlag(target.child)|| intercepted;
+              if (dispatchTransformedTouchEvent(ev, cancelChild,target.child, target.pointerIdBits)) {
+                  handled = true;
+              }
+              target = next;
+          }
+   }
   
 }
 
