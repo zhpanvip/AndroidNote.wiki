@@ -107,7 +107,147 @@ Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView�
 不难看出，事件的传递过程是一个典型的责任链模式。
 
 
-**（1)事件分发的流程**
+####（1)事件分发的流程
+
+##### 事件分发涉及到的三个分发
+
+- **dispatchTouchEvent**
+事件从Activity经Window，最终会调用到DecorView(即ViewGroup）的dispatchTouchEvent。这个方法的作用是进行事件分发，只要事件能到达ViewGroup那么dispatchTouchEvent方法必定会被调用。dispatchTouchEvent方法返回一个boolean值，代表事件是否被消费。
+
+- **onInterceptTouchEvent**
+该方法是ViewGroup独有的方法，在ViewGroup的dispatchTouchEvent中被调用，返回一个boolean值，用来判断当前ViewGroup是否要拦截事件。如果返回true，则表示该ViewGroup要拦截事件。事件交由ViewGrroup处理。
+
+- **onTouchEvent**
+onTouchEvent方法会在dispatchTouchEvent中调用，作用是处理事件。返回结果表示是否消费当前事件。
+
+View的dispatchTouchEvent事件
+
+以上三个方法的关系可以用以下伪代码表示：
+
+```java
+// ViewGroup.dispatchTouchEvent
+public boolean dispatchTouchEvent(MotionEvent event) {
+    boolean consume = false;
+    if (onInterceptTouchEvent(event)) {
+        consume = onTouchEvent(event);
+    } else {
+        consume = child.dispatchTouchEvent(event);
+    }
+    return consume;
+}
+```
+通过上边的伪代码想要完整的了解事件分发是不现实的。想要完整的理解事件分发就必须深入到View跟ViewGroup内部一探究竟。
+
+
+##### View中的dispatchTouchEvent
+View中dispatchTouchEvent方法实现逻辑比较简单，简化后代码如下：
+```
+     public boolean dispatchTouchEvent(MotionEvent event) {
+
+        //... 省略了对滑动等部分的处理逻辑代码
+        boolean result = false;
+        // 如果View是enable状态，并且设置了TouchListener,则调用TouchListener的onTouch,
+        // 如果onTouchEvent方法返回true,则将true作为dispatchTouchEvent的返回值，表示事件
+        // 被当前View消费掉了
+        ListenerInfo li = mListenerInfo;
+        if (li != null && li.mOnTouchListener != null
+                && (mViewFlags & ENABLED_MASK) == ENABLED
+                && li.mOnTouchListener.onTouch(this, event)) {
+            result = true;
+        }
+        // 如果View是disable状态或者没有设置TouchListener或者TouchListener的onTouch方法反回了false
+        // 那么就调用View自身的onTouchEvent来处理事件，onTouchEvent返回true表示当前View消费了事件。
+        if (!result && onTouchEvent(event)) {
+            result = true;
+        }
+    return result;
+    }
+```
+View中的onTouchEvent方法会对事件进行兜底处理，比如在ACTION_UP中调用performClick方法，进而执行View的OnClick方法
+```
+public boolean onTouchEvent(MotionEvent event) {
+     // 判断View是否是可以点击状态，即View设置了clickable或者longClickable或者contextClickable
+     final boolean clickable = ((viewFlags & CLICKABLE) == CLICKABLE
+                || (viewFlags & LONG_CLICKABLE) == LONG_CLICKABLE)
+                || (viewFlags & CONTEXT_CLICKABLE) == CONTEXT_CLICKABLE;
+    if (clickable || (viewFlags & TOOLTIP) == TOOLTIP) {
+         switch (action) {
+           case MotionEvent.ACTION_UP:
+           // 伪代码，这里省略了所有其他逻辑
+           performClick();
+
+           break;
+        }
+    }
+}
+
+public boolean performClick() {
+
+    final boolean result;
+    final ListenerInfo li = mListenerInfo;
+    // 如果设置了OnClickListener，则调用OnClickListener的onClick方法
+    if (li != null && li.mOnClickListener != null) {
+        playSoundEffect(SoundEffectConstants.CLICK);
+        li.mOnClickListener.onClick(this);
+        result = true;
+    } else {
+        result = false;
+    }
+    return result;
+}
+```
+
+##### ViewGroup中的dispatchTouchEvent
+首先由于ViewGroup是继承View的，那么它的dispatchTouchEvent有两条路可以走，
+
+- （1）可以调用super.dispatchTouchEvent
+
+如果调用super.dispatchTouchEvent意味着调用了View的dispatchTouchEvent中的逻辑，即事件交由自身处理。
+
+- （2）调用自身的dispatchTouchEvent。
+
+如果调用自身的dispatchTouchEvent，即走事件的分发流程，向下分发事件。
+
+至于这两条路是如何选择的，就要详细分析ViewGroup中的dispatchTouchEvent方法了。下面贴一下dispatchTouchEvent简化后的代码：
+
+```
+public boolean dispatchTouchEvent(MotionEvent ev) {
+    boolean handled = false;
+    if (actionMasked == MotionEvent.ACTION_DOWN) {
+        // 清除TouchTarget
+        cancelAndClearTouchTargets(ev);
+        // 重置是否允许拦截的拦截标记
+        resetTouchState();
+    }
+    final boolean intercepted;
+    if (actionMasked == MotionEvent.ACTION_DOWN
+            || mFirstTouchTarget != null) {
+            intercepted = onInterceptTouchEvent(ev);
+        } else {
+            intercepted = false;
+        }
+    } else {
+        intercepted = true;
+    }  
+    
+    if (!intercepted) { // 当前ViewGroup不拦截事件，即走上述的第二条路，向子View分发事件  
+        // DFS遍历View树查找消费事件的View
+        for (int i = childrenCount - 1; i >= 0; i--) {
+          final int childIndex = getAndVerifyPreorderedIndex(childrenCount, i, customOrder);
+          final View child = getAndVerifyPreorderedView(preorderedList, children, childIndex);
+
+       }
+    }
+  
+}
+
+```
+
+
+
+总结一下，在View中，如果注册了 OnTouchListener 就调用其 onTouch 方法，如果 onTouch 返回 false 还会接着调用 onTouchEvent 函数，onTouchEvent 作为一种兜底方案，它在内部会根据 MotionEvent 的不同类型做相应处理，比如是 ACTION_UP 就需要执行 performClick 函数。ViewGroup 因为涉及对子 View 的处理，其派发流程没有 View 那么简单直接，它重写了 dispatchTouchEvent 方法，如果 ViewGroup 允许拦截，就调用其 onInterceptTouchEvent 来判断是否要真正执行拦截了，如果拦截了就交由自己的 onTouchEvent 处理，如果不拦截，就从后遍历子 View 处理，它有两个函数可以过滤子 View，一个是判断这个子 View 是否接受 Pointer Events 事件，另一个是判断落点有没有落在子 View 范围内。如果都满足，则调用其 dispatchTouchEvent 处理。如果该子 View 是一个 ViewGroup 就继续调用其 dispatchTouchEvent，否则就是 View 的 dispatchTouchEvent 方法，如此循环往复，直到事件真正被处理。
+
+
 
 
 **构建事件序列分发链**
