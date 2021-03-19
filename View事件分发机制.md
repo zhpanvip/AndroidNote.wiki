@@ -1,5 +1,6 @@
 ## View事件分发
-### 1.事件分发机制流程
+
+### 1.事件从硬件到Framework的流程
 
 Android系统中的输入事件为InputEvent,InputEvent又分为KeyEvent和MotionEvent。KeyEvent对应着键盘输入事件，而MotionEvent则对应着屏幕触摸事件。这两种事件都由InputManager统一分发。
 
@@ -106,10 +107,9 @@ Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView�
 
 不难看出，事件的传递过程是一个典型的责任链模式。
 
+### 2.事件在ViewGroup中的分发与处理流程
 
-####（1)事件分发的流程
-
-##### 事件分发涉及到的三个分发
+#### （1)事件分发涉及到的三个方法
 
 - **dispatchTouchEvent**
 事件从Activity经Window，最终会调用到DecorView(即ViewGroup）的dispatchTouchEvent。这个方法的作用是进行事件分发，只要事件能到达ViewGroup那么dispatchTouchEvent方法必定会被调用。dispatchTouchEvent方法返回一个boolean值，代表事件是否被消费。
@@ -139,8 +139,10 @@ public boolean dispatchTouchEvent(MotionEvent event) {
 通过上边的伪代码想要完整的了解事件分发是不现实的。想要完整的理解事件分发就必须深入到View跟ViewGroup内部一探究竟。
 
 
-##### View中的dispatchTouchEvent
+#### (2)View中对事件的处理
+
 View中dispatchTouchEvent方法实现逻辑比较简单，简化后代码如下：
+
 ```
      public boolean dispatchTouchEvent(MotionEvent event) {
 
@@ -197,7 +199,7 @@ public boolean performClick() {
 }
 ```
 
-##### ViewGroup中的dispatchTouchEvent
+#### (3)ViewGroup中对事件的分发与处理
 
 首先由于ViewGroup是继承View的，那么它的dispatchTouchEvent有两条路可以走，
 
@@ -344,6 +346,14 @@ private boolean dispatchTransformedTouchEvent(MotionEvent event, boolean cancel,
 ```
 
 
+
+
+
+
+
+
+
+---------------------------以下未加整理------------------------
 
 
 
@@ -525,15 +535,6 @@ public boolean onTouchEvent(MotionEvent event) {
 
 当你添加了一些点击操作，例如像setOnClickListener这样的，它会调用performClick才可以完成onClick方法的调用，但你重写了onTouch，就有可能使得performClick没有被调用，这样这些点击操作就没办法完成了，所以就会有了这个警告。
 
-参考
-
-[一文读懂Android View事件分发机制](https://www.jianshu.com/p/238d1b753e64)
-
-[反思|Android 事件分发机制的设计与实现](https://juejin.cn/post/6844903926446161927)
-
-[反思｜Android 事件拦截机制的设计与实现](https://juejin.cn/post/6844904128397705230)
-
-[图解 Android 事件分发机制](https://www.jianshu.com/p/e99b5e8bd67b)
 
 
 
