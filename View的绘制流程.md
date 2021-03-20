@@ -308,7 +308,6 @@ MeasureSpec是一个32位的int值，高位代表测量模式,低30位代表测�
 
 MeasureSpec是有Parent的SpecMode与子View的LayoutParams共同确定的，其计算规则如下表：
 
-![](https://user-gold-cdn.xitu.io/2019/8/9/16c74707ac649343?imageView2/0/w/1280/h/960/format/webp/ignore-error/1)
 
 | childLayoutParams/ParentSpecMode | EXACTLY                 | AT_MOST                 | UNSPECIFIED             |
 | -------------------------------- | ----------------------- | ----------------------- | ----------------------- |
@@ -538,7 +537,19 @@ View绘制过程的传递是通过dispatchDraw来实现的，dispatchDraw会通�
 
 ### 1.View的getMeasureWidht与getWidth有什么区别?
 
+View中getWidth与getHeight的代码如下：
 
+```java
+public final int getWidth() {
+    return mRight - mLeft;
+}
+
+public final int getHeight() {
+    return mBottom - mTop;
+}
+```
+
+从getWidht和getHeightd 源码再结合mLeft、mRight、mTop和mBottom这四个遍历值的赋值来看，getWidth的返回值刚好就是View的测量值。因此，在View的默认实现汇总View的测量宽高和最终宽高是相等的，只不过测量宽高形成以Measure过程，而最终宽高形成与View的layout过程，即两者的赋值实际不同。测量宽高的赋值实际稍微早了一些。因此，在日常的开发中，我们可以认为View的测量宽高就等于最终宽高。
 
 ### 2.requestLayout()、invalidate()与postInvalidate()有什么区别？
 
