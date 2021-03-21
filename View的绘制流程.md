@@ -233,6 +233,40 @@ public static int makeMeasureSpec(@IntRange(from = 0, to = (1 << MeasureSpec.MOD
 }
 ```
 
+#### MeasureSpec是什么？
+
+上述代码中用到了MeasureSpec，MeasureSpec是一个32位的int值，高位代表测量模式,低30位代表测量大小,MeasureSpec将SpecMode和SpecSize封装成一个int值避免了过多的内存分配。
+
+##### MeasureSpec的创建规则
+
+MeasureSpec是有Parent的SpecMode与子View的LayoutParams共同确定的，其计算规则如下表：
+
+
+| childLayoutParams/ParentSpecMode | EXACTLY                 | AT_MOST                 | UNSPECIFIED             |
+| -------------------------------- | ----------------------- | ----------------------- | ----------------------- |
+| dp/px                            | EXACTLY<br /> childSize | EXACTLY<br /> childSize | EXACTLY<br /> childSize |
+| match_parent                     | EXACTLY<br />parentSize | AT_MOST<br />parentSize | UNSPECIFIED<br />0      |
+| wrap_content                     | AT_MOST<br />parentSize | AT_MOST<br />parentSize | UNSPECIFIED<br />0      |
+
+#### MeasureSpec的计算方式
+
+其中测量模式表示控件对应的宽高模式：
+
+- **UNSPECIFIED**：父元素不对子元素施加任何束缚，子元素可以得到任意想要的大小；日常开发中自定义View不考虑这种模式，可暂时先忽略；
+ - **EXACTLY**：父元素决定子元素的确切大小，子元素将被限定在给定的边界里而忽略它本身大小；这里我们理解为控件的宽或者高被设置为 match_parent 或者指定大小，比如20dp；
+- **AT_MOST**：子元素至多达到指定大小的值；这里我们理解为控件的宽或者高被设置为wrap_content。
+
+
+
+对于模式和大小值的获取，只需要通过位运算即可。例如，通过mode和size相加就可以得到MeasureSpec:
+![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/a1ceee4d75304d8fe10442039c417e74.png#pic_center)
+当需要获得Mode的时候只需要用measureSpec与MODE_TASK相与即可:
+![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/4a9d2c83362652f7a7c8f4d013d15a7e.png#pic_center)
+想获得size的话只需要只需要measureSpec与~MODE_TASK相与即可，如下图：
+![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/8efd96d45db0e23ffb73f2bb47ade95c.png#pic_center)
+
+
+
 #### （1）View的测量流程
 
 首先根据Window的宽高与LayoutParamters来生成MeasureSpec，然后执行performMeasure流程。performMeasure方法会去调用DecorView的measure方法，mesaure是一个final修饰的方法，开发者无法重写measure，在measure会进行一些公用的测量，然后会调用onMeasure，并将MeasureSpec传递给onMeasure.
@@ -300,37 +334,7 @@ public static int getDefaultSize(int size, int measureSpec) {
 
 由上述可以看出对于View的测量流程而言，其本身宽高直接受限于父View的 布局要求，举例来说，父View被限制宽度为40px,子View的最大宽度同样也需受限于这个数值。因此，在测量子View之时，子View必须已知父View的布局要求，这个 布局要求，  Android中通过使用 MeasureSpec 类来进行描述。
 
-#### MeasureSpec是什么？
 
-MeasureSpec是一个32位的int值，高位代表测量模式,低30位代表测量大小,MeasureSpec将SpecMode和SpecSize封装成一个int值避免了过多的内存分配。
-
-##### MeasureSpec的创建规则
-
-MeasureSpec是有Parent的SpecMode与子View的LayoutParams共同确定的，其计算规则如下表：
-
-
-| childLayoutParams/ParentSpecMode | EXACTLY                 | AT_MOST                 | UNSPECIFIED             |
-| -------------------------------- | ----------------------- | ----------------------- | ----------------------- |
-| dp/px                            | EXACTLY<br /> childSize | EXACTLY<br /> childSize | EXACTLY<br /> childSize |
-| match_parent                     | EXACTLY<br />parentSize | AT_MOST<br />parentSize | UNSPECIFIED<br />0      |
-| wrap_content                     | AT_MOST<br />parentSize | AT_MOST<br />parentSize | UNSPECIFIED<br />0      |
-
-#### MeasureSpec的计算方式
-
-其中测量模式表示控件对应的宽高模式：
-
-- **UNSPECIFIED**：父元素不对子元素施加任何束缚，子元素可以得到任意想要的大小；日常开发中自定义View不考虑这种模式，可暂时先忽略；
- - **EXACTLY**：父元素决定子元素的确切大小，子元素将被限定在给定的边界里而忽略它本身大小；这里我们理解为控件的宽或者高被设置为 match_parent 或者指定大小，比如20dp；
-- **AT_MOST**：子元素至多达到指定大小的值；这里我们理解为控件的宽或者高被设置为wrap_content。
-
-
-
-对于模式和大小值的获取，只需要通过位运算即可。例如，通过mode和size相加就可以得到MeasureSpec:
-![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/a1ceee4d75304d8fe10442039c417e74.png#pic_center)
-当需要获得Mode的时候只需要用measureSpec与MODE_TASK相与即可:
-![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/4a9d2c83362652f7a7c8f4d013d15a7e.png#pic_center)
-想获得size的话只需要只需要measureSpec与~MODE_TASK相与即可，如下图：
-![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/8efd96d45db0e23ffb73f2bb47ade95c.png#pic_center)
 
 
 
