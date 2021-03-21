@@ -138,3 +138,14 @@ Looper 提供了 setMessageLogging(@Nullable Printer printer) 方法，所以我
 通过setMessageLogging()方法传入即可
 
 这种方式也就是 BlockCanary 原理。
+
+### 抓取trace日志结合Profile分析方法执行时间
+开启trace日志抓取，并将日志信息存储到APP目录下data/data/app包名。
+```
+Debug.startMethodTracingSampling(new File(getExternalFilesDir(""),"trace").getAbsolutePath(),8*1024*1024,1_000);
+```
+停止日志抓取
+```
+Debug.stopMethodTracing()
+```
+启动APP，执行trace日志抓取后会生成一个trace文件，将trace文件拖到Android Studio中，可以通过右侧TopDown分析方法执行的耗时时间
