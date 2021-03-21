@@ -70,7 +70,7 @@ public class MainActivity extends FragmentActivity {
         mContentTv = findViewById(R.id.tv_content);
 
         //构建ViewModel实例
-        final UserModel userModel = ViewModelProviders.of(this).get(UserModel.class);
+        final UserModel userModel = new ViewModelProvider(this).get(UserModel.class);
 
         //让TextView观察ViewModel中数据的变化,并实时展示
         userModel.mUserLiveData.observe(this, new Observer<User>() {
@@ -92,13 +92,13 @@ public class MainActivity extends FragmentActivity {
 
 ### 3.ViewModel与Fragment通信
 
-Activity与Fragment可以共享一个ViewModel,因为Fragment是依附在Activity上的,在实例化ViewModel时将Activity传入ViewModelProviders,它会为该Activity已创建好ViewModel,这个Fragment可以方便的访问该ViewModel中的数据.在Activity中修改userModel数据后,该Fragment就能拿到更新后的数据.
+Activity与Fragment可以共享一个ViewModel,因为Fragment是依附在Activity上的,在实例化ViewModel时将Activity传入ViewModelProvider,它会为该Activity已创建好ViewModel,这个Fragment可以方便的访问该ViewModel中的数据.在Activity中修改userModel数据后,该Fragment就能拿到更新后的数据.
 
 ```java
 public class MyFragment extends Fragment {
      public void onStart() {
         //这里拿到的ViewModel实例,其实是和Activity中创建的是一个实例
-         UserModel userModel = ViewModelProviders.of(getActivity()).get(UserModel.class);
+         UserModel userModel = new ViewModelProvider(getActivity()).get(UserModel.class);
      }
  }
 ```
