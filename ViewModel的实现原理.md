@@ -10,7 +10,7 @@
 
 而ViewModel能为我们解决这个问题，它独立于配置变化。也就是说，屏幕旋转导致的Activity重建，并不会影响到ViewModel的生命周期。
 
-![img](https://pic2.zhimg.com/80/v2-98a230ee356cc2ac60859c26775a4b79_720w.jpg)
+![img](https://user-gold-cdn.xitu.io/2019/3/21/1699bd67cfefec24?imageView2/0/w/1280/h/960/format/webp/ignore-error/1)
 
 
 
