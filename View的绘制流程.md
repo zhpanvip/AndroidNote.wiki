@@ -1,5 +1,7 @@
 ## 一 View的绘制流程概述
+
 ### 1.Framework层与绘制流程相关的知识点
+
 #### （1）初始化PhoneWindow与WindowManager
 
 Activity在ActivityThread的performLaunchActivity中创建，创建完成后会首先执行attach方法，在attach方法中实例化PhoneWindow并关联WindowManager：
@@ -341,24 +343,150 @@ public static int getDefaultSize(int size, int measureSpec) {
 
 ####  （2）ViewGroup的测量流程
 
-首先需要理解的是，每种`ViewGroup`的子类的测量策略（也就是`onMeasure()`函数内的逻辑）不尽相同，比如`RelativeLayout`或者`LinearLayout`宽高的测量策略自然不同，但整体思路都大同小异，即 **遍历** 测量所有子控件，根据父控件自身测量策略进行宽高的计算并得出测量结果。
+对于ViewGroup除了完成自身的测量外，还需要调用所有子元素的measure,各个子元素再递归执行测量。在ViewGroup是一个抽象类，它没有重写onMeasure方法，但提供了一个叫measureChildren的方法：
 
-以 **竖直方向布局** 的`LinearLayout`为例，如何完成`LinearLayout`高度的测量？本文抛去不重要的细节，化繁为简，将`LinearLayout`高度的测量策略简单定义为 **遍历获取所有子控件，将高度累加** ，所得值即自身高度的测量结果——如果不知道每个子控件的高度，`LinearLayout`自然无法测量出本身的高度。
+```java
+// ViewGroup
+protected void measureChildren(int widthMeasureSpec, int heightMeasureSpec) {
+    final int size = mChildrenCount;
+    final View[] children = mChildren;
+    for (int i = 0; i < size; ++i) {
+        final View child = children[i];
+        if ((child.mViewFlags & VISIBILITY_MASK) != GONE) {
+            measureChild(child, widthMeasureSpec, heightMeasureSpec);
+        }
+    }
+}
 
-因此对于`View`树整体的测量而言，控件的测量实际上是 **自底向上** 的，正如文章开篇 **整体思路** 一节所描述的：
+```
 
-> 对于完整的测量流程而言，父控件必然依赖子控件宽高的测量；若子控件本身未测量完毕，父控件自身的测量亦无从谈起。
+从代码中看到，ViewGroup会对每一个子元素进行Measure。measureChild的方法如下：
 
-此外，因为子控件的测量逻辑受限于父控件传过来的 **布局要求**（MeasureSpec）, 因此整体逻辑应该是：
+```java
+protected void measureChild(View child, int parentWidthMeasureSpec,
+        int parentHeightMeasureSpec) {
+    final LayoutParams lp = child.getLayoutParams();
 
-- 1.测量开始时，由顶层的父控件将布局要求传递给子控件，以通知子控件开始执行测量；
-- 2.子控件根据测量策略计算出自身的布局要求，再传递给下一级的子控件，通知子控件开始测量，如此往复，直至到达最后一级的子控件；
-- 3.最后一级的子控件测量完毕后，执行`setMeasuredDimension()`函数，其父控件根据自己的测量策略，将所有`child`的宽高和布局属性进行对应的计算（比如上文中`LinearLayout`就是计算所有子控件高度的和），得到自己本身的测量宽高；
-- 4.该控件通过调用`setMeasuredDimension()`函数完成测量，这之后，它的父控件再根据其自身测量策略完成测量，如此往复，直至完成顶层级`View`的测量，自此，整个页面测量完毕。
+    final int childWidthMeasureSpec = getChildMeasureSpec(parentWidthMeasureSpec,
+            mPaddingLeft + mPaddingRight, lp.width);
+    final int childHeightMeasureSpec = getChildMeasureSpec(parentHeightMeasureSpec,
+            mPaddingTop + mPaddingBottom, lp.height);
 
-这里的设计体现出了经典的 **递归思想**，1、2步骤，开始测量的通知自顶至下，我们称之为测量步骤的 **递流程**，3、4步骤，测量完毕的顺序却是自底至顶，我们称之为测量步骤的 **归流程**。
+    child.measure(childWidthMeasureSpec, childHeightMeasureSpec);
+}
+```
+
+mesaureChild中取出子元素的LayoutParams然后通过getChildMeasureSpec来创建子元素的MeasureSpec，接着将MeasureSpec传递个子View进行测量。
+
+ViewGroup中并没有实质的测量流程，具体的实现是在其子类中，因为子类需要根据自己的特性来进行测量。以LinearLayout的竖直布局为例：
+
+```java
+@Override
+protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+    if (mOrientation == VERTICAL) {
+        measureVertical(widthMeasureSpec, heightMeasureSpec);
+    } else {
+        measureHorizontal(widthMeasureSpec, heightMeasureSpec);
+    }
+}
+```
+
+measureVertical方法中的一部分代码：
+
+```java
+// LinearLayout
+void measureVertical(int widthMeasureSpec, int heightMeasureSpec) {
+    // ...
+    for (int i = 0; i < count; ++i) {
+          final View child = getVirtualChildAt(i);
+          measureChildBeforeLayout(child, i, widthMeasureSpec, 0,
+                  heightMeasureSpec, usedHeight);
+
+          final int childHeight = child.getMeasuredHeight();
+          if (useExcessSpace) {
+              // Restore the original height and record how much space
+              // we've allocated to excess-only children so that we can
+              // match the behavior of EXACTLY measurement.
+              lp.height = 0;
+              consumedExcessSpace += childHeight;
+          }
+
+          final int totalLength = mTotalLength;
+          mTotalLength = Math.max(totalLength, totalLength + childHeight + lp.topMargin +
+                 lp.bottomMargin + getNextLocationOffset(child));
+
+          if (useLargestChild) {
+              largestChildHeight = Math.max(childHeight, largestChildHeight);
+          }
+    }
+  
+    // 测量所有子View的总大小在加上上下padding，确定自身的高度。
+    mTotalLength += mPaddingTop + mPaddingBottom; 
+    heightSize = Math.max(heightSize, getSuggestedMinimumHeight());
+
+    int heightSizeAndState = resolveSizeAndState(heightSize, heightMeasureSpec, 0);
+    heightSize = heightSizeAndState & MEASURED_SIZE_MASK; 
+  
+    // ...
+    
+    // 测量自View完成后设置自身大小
+    setMeasuredDimension(resolveSizeAndState(maxWidth, widthMeasureSpec, childState),
+                heightSizeAndState);
+}  
+
+// LinearLayout
+void measureChildBeforeLayout(View child, int childIndex,
+        int widthMeasureSpec, int totalWidth, int heightMeasureSpec,
+            int totalHeight) {
+    measureChildWithMargins(child, widthMeasureSpec, totalWidth,
+            heightMeasureSpec, totalHeight);
+}
+
+// ViewGroup
+protected void measureChildWithMargins(View child,
+        int parentWidthMeasureSpec, int widthUsed,
+        int parentHeightMeasureSpec, int heightUsed) {
+    final MarginLayoutParams lp = (MarginLayoutParams) child.getLayoutParams();
+
+    final int childWidthMeasureSpec = getChildMeasureSpec(parentWidthMeasureSpec,
+            mPaddingLeft + mPaddingRight + lp.leftMargin + lp.rightMargin
+                    + widthUsed, lp.width);
+    final int childHeightMeasureSpec = getChildMeasureSpec(parentHeightMeasureSpec,
+            mPaddingTop + mPaddingBottom + lp.topMargin + lp.bottomMargin
+                    + heightUsed, lp.height);
+
+    child.measure(childWidthMeasureSpec, childHeightMeasureSpec);
+}
 
 
+```
+
+遍历所有的子View，然后调用measureChildBeforeLayout对子View进行测量。并将测量子View的高度累加存储在mTotalLength中。测量完毕后将测量最终高度加上上下padding作为测量值来设置自身高度。当然，这里自身高度跟LinearLayout的高度参数也有关系，即可能是match_parent/wrap_content或者是固定值。而这是通过resolveSizeAndState方法实现的：
+
+```java
+// View
+public static int resolveSizeAndState(int size, int measureSpec, int childMeasuredState) {
+    final int specMode = MeasureSpec.getMode(measureSpec);
+    final int specSize = MeasureSpec.getSize(measureSpec);
+    final int result;
+    switch (specMode) {
+        case MeasureSpec.AT_MOST:
+            if (specSize < size) {
+                result = specSize | MEASURED_STATE_TOO_SMALL;
+            } else {
+                result = size;
+            }
+            break;
+        case MeasureSpec.EXACTLY:
+            result = specSize;
+            break;
+        case MeasureSpec.UNSPECIFIED:
+        default:
+            result = size;
+    }
+    return result | (childMeasuredState & MEASURED_STATE_MASK);
+}
+```
 
 #### （3）View的布局流程
 
@@ -567,13 +695,10 @@ postInvalidate()：该方法功能和invalidate()一样，只是它可以在非U
 
 
 
-[View 工作原理](https://github.com/Omooo/Android-Notes/blob/master/blogs/Android/View%20%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86.md)
+ [View 工作原理](https://github.com/Omooo/Android-Notes/blob/master/blogs/Android/View%20%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86.md)
 
-[反思|Android LayoutInflater机制的设计与实现](https://juejin.cn/post/6844903919286485000)
 
  [反思|Android View机制设计与实现：测量流程](https://juejin.cn/post/6844903909320835080)
 
- [反思|Android View机制设计与实现：布局流程](https://juejin.cn/post/6844903912315551757)
 
- [深入理解Android之View的绘制流程](https://www.jianshu.com/p/060b5f68da79)
-
+ [深入理解Android之View的绘制流程](
