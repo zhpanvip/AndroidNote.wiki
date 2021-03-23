@@ -231,7 +231,7 @@
 
 #### [1.一个非静态内部类引起的空指针](https://github.com/zhpanvip/AndroidNote/wiki/%E9%A1%B9%E7%9B%AE%E4%B8%AD%E9%81%87%E5%88%B0%E7%9A%84%E9%97%AE%E9%A2%98)
 
-#### [2.TM项目优化]（https://github.com/zhpanvip/AndroidNote/wiki/TM%E9%A1%B9%E7%9B%AE%E4%BC%98%E5%8C%96%E6%96%B9%E6%A1%88）
+#### [2.TM项目优化](https://github.com/zhpanvip/AndroidNote/wiki/TM%E9%A1%B9%E7%9B%AE%E4%BC%98%E5%8C%96%E6%96%B9%E6%A1%88)
 
 ### [HR常问问题](https://github.com/zhpanvip/AndroidNote/wiki/HR%E9%9D%A2%E5%B8%B8%E9%97%AE%E9%97%AE%E9%A2%98)
 
