@@ -1,3 +1,5 @@
+https://juejin.cn/post/6844904022063710221
+
 1.SharePreferences是线程安全的 里面的方法有大量的synchronized来保障。
 
 2.SharePreferences不是进程安全的 即使你用了MODE_MULTI_PROCESS 。
