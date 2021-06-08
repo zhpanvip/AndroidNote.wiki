@@ -90,4 +90,244 @@ OneTimeWorkRequest的任务只能执行一次，如果是周期性的任务可�
 
 ### 实现原理
 
+WorkManager会将任务保存到Room数据库中，系统通过JobScheduler或者AlarmManager来执行。
 
+#### WorkManager初始化过程
+
+1.WorkManager会在清单文件中生成一个ContentProvider，在第一次打开APP的时候便会执行WorkManager.getInstance进行单利的初始化工作。
+```
+        <provider
+            android:name="androidx.work.impl.WorkManagerInitializer"
+            android:exported="false"
+            android:multiprocess="true"
+            android:authorities="com.zhangpan.myapplication.workmanager-init"
+            android:directBootAware="false" />
+```
+```
+public class WorkManagerInitializer extends ContentProvider {
+    @Override
+    public boolean onCreate() {
+        // Initialize WorkManager with the default configuration.
+        WorkManager.initialize(getContext(), new Configuration.Builder().build());
+        return true;
+    }
+}
+
+```
+2.WorkManager中initialize方法调用WorkManagerImpl的initialize，并实例化WorkManagerImpl。
+
+```
+    public static void initialize(@NonNull Context context, @NonNull Configuration configuration) {
+        synchronized (sLock) {
+            if (sDelegatedInstance == null) {
+                context = context.getApplicationContext();
+                if (sDefaultInstance == null) {
+                    sDefaultInstance = new WorkManagerImpl(
+                            context,
+                            configuration,
+                            new WorkManagerTaskExecutor(configuration.getTaskExecutor()));
+                }
+                sDelegatedInstance = sDefaultInstance;
+            }
+        }
+    }
+
+```
+
+3.WorkManagerImpl构造方法中会创建Room数据库与任务执行器Schedulers
+```
+    public WorkManagerImpl(
+            @NonNull Context context,
+            @NonNull Configuration configuration,
+            @NonNull TaskExecutor workTaskExecutor,
+            @NonNull WorkDatabase database) {
+        Context applicationContext = context.getApplicationContext();
+        Logger.setLogger(new Logger.LogcatLogger(configuration.getMinimumLoggingLevel()));
+        // 创建任务执行器
+        List<Scheduler> schedulers = createSchedulers(applicationContext, workTaskExecutor);
+        Processor processor = new Processor(
+                context,
+                configuration,
+                workTaskExecutor,
+                database,
+                schedulers);
+        internalInit(context, configuration, workTaskExecutor, database, schedulers, processor);
+    }
+```
+```
+    public List<Scheduler> createSchedulers(
+            @NonNull Context context,
+            @NonNull TaskExecutor taskExecutor) {
+        // 创建立即后台的任务执行器与立即执行器
+        return Arrays.asList(
+                Schedulers.createBestAvailableBackgroundScheduler(context, this),
+                // Specify the task executor directly here as this happens before internalInit.
+                // GreedyScheduler creates ConstraintTrackers and controllers eagerly.
+                new GreedyScheduler(context, taskExecutor, this));
+    }
+```
+
+createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的后台执行器
+```
+    @NonNull
+    static Scheduler createBestAvailableBackgroundScheduler(
+            @NonNull Context context,
+            @NonNull WorkManagerImpl workManager) {
+
+        Scheduler scheduler;
+
+        if (Build.VERSION.SDK_INT >= WorkManagerImpl.MIN_JOB_SCHEDULER_API_LEVEL) {
+            scheduler = new SystemJobScheduler(context, workManager);
+            setComponentEnabled(context, SystemJobService.class, true);
+            Logger.get().debug(TAG, "Created SystemJobScheduler and enabled SystemJobService");
+        } else {
+            scheduler = tryCreateGcmBasedScheduler(context);
+            if (scheduler == null) {
+                scheduler = new SystemAlarmScheduler(context);
+                setComponentEnabled(context, SystemAlarmService.class, true);
+                Logger.get().debug(TAG, "Created SystemAlarmScheduler");
+            }
+        }
+        return scheduler;
+    }
+```
+
+#### WorkManager执行过程
+
+1.以WorkManager.getInstance(this).enqueue(oneTimeWorkRequest)为入口最终会追踪到WorkManagerImpl的enqueue方法
+```
+    public Operation enqueue(
+            @NonNull List<? extends WorkRequest> workRequests) {
+
+        // This error is not being propagated as part of the Operation, as we want the
+        // app to crash during development. Having no workRequests is always a developer error.
+        if (workRequests.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "enqueue needs at least one WorkRequest.");
+        }
+        return new WorkContinuationImpl(this, workRequests).enqueue();
+    }
+```
+
+2.WorkContinuationImpl的enqueue方法中将EnqueueRunnable加入线程池
+```
+    @Override
+    public @NonNull Operation enqueue() {
+        // Only enqueue if not already enqueued.
+        if (!mEnqueued) {
+            // The runnable walks the hierarchy of the continuations
+            // and marks them enqueued using the markEnqueued() method, parent first.
+            EnqueueRunnable runnable = new EnqueueRunnable(this);
+            mWorkManagerImpl.getWorkTaskExecutor().executeOnBackgroundThread(runnable);
+            mOperation = runnable.getOperation();
+        } else {
+            Logger.get().warning(TAG,
+                    String.format("Already enqueued work ids (%s)", TextUtils.join(", ", mIds)));
+        }
+        return mOperation;
+    }
+```
+3. 线程池执行EnqueueRunnable的run方法
+```
+    @Override
+    public void run() {
+        try {
+            // 将WorkRequest.WorkSpec加入到数据库
+            boolean needsScheduling = addToDatabase();
+            if (needsScheduling) {
+                // Enable RescheduleReceiver, only when there are Worker's that need scheduling.
+                final Context context =
+                        mWorkContinuation.getWorkManagerImpl().getApplicationContext();
+                PackageManagerHelper.setComponentEnabled(context, RescheduleReceiver.class, true);
+                // 后台执行任务
+                scheduleWorkInBackground();
+            }
+            mOperation.setState(Operation.SUCCESS);
+        } catch (Throwable exception) {
+            mOperation.setState(new Operation.State.FAILURE(exception));
+        }
+    }
+
+```
+Schedulers最终会循环遍历执行Scheduler
+```
+    public void scheduleWorkInBackground() {
+        WorkManagerImpl workManager = mWorkContinuation.getWorkManagerImpl();
+        Schedulers.schedule(
+                workManager.getConfiguration(),
+                workManager.getWorkDatabase(),
+                workManager.getSchedulers());
+    }
+
+```
+
+以GreedyScheduler为例
+
+```
+public void schedule(@NonNull WorkSpec... workSpecs) {
+
+        registerExecutionListenerIfNeeded();
+
+        List<WorkSpec> constrainedWorkSpecs = new ArrayList<>();
+        List<String> constrainedWorkSpecIds = new ArrayList<>();
+        for (WorkSpec workSpec : workSpecs) {
+            if (workSpec.state == WorkInfo.State.ENQUEUED
+                    && !workSpec.isPeriodic()
+                    && workSpec.initialDelay == 0L
+                    && !workSpec.isBackedOff()) {
+                if (workSpec.hasConstraints()) { // 判断是否添加了约束条件
+                    if (SDK_INT >= 23 && workSpec.constraints.requiresDeviceIdle()) {
+                        // Ignore requests that have an idle mode constraint.
+                        Logger.get().debug(TAG,
+                                String.format("Ignoring WorkSpec %s, Requires device idle.",
+                                        workSpec));
+                    } else if (SDK_INT >= 24 && workSpec.constraints.hasContentUriTriggers()) {
+                        // Ignore requests that have content uri triggers.
+                        Logger.get().debug(TAG,
+                                String.format("Ignoring WorkSpec %s, Requires ContentUri triggers.",
+                                        workSpec));
+                    } else {
+                        // 添加到约束任务中，等到执行
+                        constrainedWorkSpecs.add(workSpec);
+                        constrainedWorkSpecIds.add(workSpec.id);
+                    }
+                } else {
+                    // 执行任务
+                    mWorkManagerImpl.startWork(workSpec.id);
+                }
+            }
+        }
+
+        // onExecuted() which is called on the main thread also modifies the list of mConstrained
+        // WorkSpecs. Therefore we need to lock here.
+        synchronized (mLock) {
+            if (!constrainedWorkSpecs.isEmpty()) {
+                Logger.get().debug(TAG, String.format("Starting tracking for [%s]",
+                        TextUtils.join(",", constrainedWorkSpecIds)));
+                mConstrainedWorkSpecs.addAll(constrainedWorkSpecs);
+                mWorkConstraintsTracker.replace(mConstrainedWorkSpecs);
+            }
+        }
+    }
+
+```
+WorkManagerImpl中开始执行任务
+```
+
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    public void startWork(@NonNull String workSpecId) {
+        startWork(workSpecId, null);
+    }
+
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    public void startWork(
+            @NonNull String workSpecId,
+            @Nullable WorkerParameters.RuntimeExtras runtimeExtras) {
+        // 在线程池中开始执行任务
+        mWorkTaskExecutor
+                .executeOnBackgroundThread(
+                        new StartWorkRunnable(this, workSpecId, runtimeExtras));
+    }
+
+
+```
