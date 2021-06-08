@@ -331,3 +331,24 @@ WorkManagerImpl中开始执行任务
 
 
 ```
+
+线程池调用StartWorkRunnable的run方法
+
+```
+    @Override
+    public void run() {
+        mWorkManagerImpl.getProcessor().startWork(mWorkSpecId, mRuntimeExtras);
+    }
+```
+执行Processor的startWork，在这个方法中执行WorkerWrapper的run方法：
+
+```
+    @WorkerThread
+    @Override
+    public void run() {
+        mTags = mWorkTagDao.getTagsForWorkSpecId(mWorkSpecId);
+        mWorkDescription = createWorkDescription(mTags);
+        runWorker();
+    }
+```
+runWorker方法中最终会执行Worker的startWork方法，这个方法即使用WorkManager中自定义的Worker。
