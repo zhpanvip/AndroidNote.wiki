@@ -11,6 +11,6 @@ Choreographer 的引入，主要是配合 Vsync ，给上层 App 的渲染提供
 
 
 
-
+https://juejin.cn/post/6844904195146022920
 
 https://androidperformance.com/2019/10/22/Android-Choreographer/
