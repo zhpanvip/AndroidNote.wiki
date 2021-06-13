@@ -1,5 +1,7 @@
 ## OkHttp使用
 
+
+
 ```java
 OkHttpClient client = new OkHttpClient();
 Request request = new Request.Builder()
@@ -365,23 +367,44 @@ OkHttp中除了自定义的拦截器外，内部有五大默认拦截器来负�
 
 #### （1）RetryAndFollowUpInterceptor
 
-RetryAndFollowUpInterceptor是第一个被添加的默认拦截器，它负责失败重试和重定向。
+RetryAndFollowUpInterceptor是第一个被添加的默认拦截器，它负责失败重试和重定向。它的执行流程如下：
+
+1. 先看任务是否被取消，被取消了就释放资源，不再执行请求。
+2. 调用下一拦截器执行后续请求，如果请求出现问题就要判断是否要重新执行请求，不重新执行的话就释放资源并抛出异常。
+3. 请求成功的话会根据响应码判断是否需要重定向，不需要重定向的话就返回 Response。需要重定向的话就销毁旧连接并创建新连接，进行新一轮循环。最多可重定向20次。
 
 #### （2）BridgeInterceptor
 
-负责把用户请求转换为发送到服务器的请求，并把服务器的响应转化为用户需要的响应。
+负责把用户请求转换为发送到服务器的请求，并把服务器的响应转化为用户需要的响应。它的执行步骤如下：
+
+1. 将用户的 Request 构造为发送给服务器的 Reuquest，该过程会添加各种请求报头(包括 Host、Connection、cookie 等)
+2. 构造完成后，将新的 Request 交给下一拦截器来处理
+3. 得到服务器的 Response 后，先保存 cookies，接着将服务器的 Response 转换为用户需要的 Response 并返回（如果使用了 gzip 压缩并且服务器的 Response 有 body 的话，还要给用户的 Response 设置相应 body）
 
 #### （3）CacheInterceptor
 
-负责读取缓存、更新缓存
+负责读取缓存、更新缓存。执行步骤如下：
+
+1. 从 Cache 中得到 Request 对应的缓存，默认没有设置 Cache，需要用户自己配置
+2. 得到缓存策略
+3. 如果通过缓存策略没有得到缓存，则关闭缓存
+4. 如果缓存策略设置了禁用网络，看得到的缓存是否为空，如果缓存为空，则构建一个返回码为 504 的 Response，说明返回失败。如果缓存不为空，则返回缓存
+5. 如果可以使用网络，就交给下一拦截器执行请求，执行请求的过程发生异常，及时关闭缓存，并抛出异常，让上一拦截器处理。
+6. 当缓存和网络返回的 Response 同时存在时，如果返回的状态码为 304（说明服务器的文件未更新，可以使用缓存），则返回缓存。否则更新缓存，并返回网络请求后的 Response
 
 #### （4）ConnectInterceptor
 
-负责和服务器建立连接
+负责和服务器建立连接。执行步骤如下：
+
+1. 找到一个可用的 RealConnection， 再利用这个 RealConnection 的输入输出（BufferSource 和 BufferSink）创建 HttpCodec。（ HttpCodec 有两个实现：Http1Codec 和 Http2Codec，分别对应 HTTP/1.1 和 HTTP/2 版本）
+2. 调用下一拦截器进行后续请求操作。
 
 #### （5）CallServerInterceptor
 
-负责向服务器发送数据，从服务器读取响应数据
+负责向服务器发送数据，从服务器读取响应数据。执行步骤如下：
+
+1. 向服务器写入请求头，如果请求头有 Expect: 100-continue，需要根据服务器返回的结果决定是否可以继续写入请求体。
+2. 得到响应头并构建带有响应头的 Response，接着为 Response 构建响应体并返回。
 
 
 
