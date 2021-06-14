@@ -406,5 +406,5 @@ RetryAndFollowUpInterceptor是第一个被添加的默认拦截器，它负责�
 1. 向服务器写入请求头，如果请求头有 Expect: 100-continue，需要根据服务器返回的结果决定是否可以继续写入请求体。
 2. 得到响应头并构建带有响应头的 Response，接着为 Response 构建响应体并返回。
 
-
+https://mrfzh.github.io/2019/07/18/okhttp3%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90%EF%BC%9A%E4%BA%94%E5%A4%A7%E6%8B%A6%E6%88%AA%E5%99%A8/
 
