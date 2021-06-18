@@ -147,7 +147,7 @@
 
 #### [MeasureSpec是什么？](https://github.com/zhpanvip/AndroidNote/wiki/View%E7%9A%84%E7%BB%98%E5%88%B6%E6%B5%81%E7%A8%8B#2measurespec%E6%98%AF%E4%BB%80%E4%B9%88)
 
-#### [requestLayout()、invalidate()与postInvalidate()有什么区别？](https://github.com/zhpanvip/AndroidNote/wiki/View%E7%9A%84%E7%BB%98%E5%88%B6%E6%B5%81%E7%A8%8B#3requestlayoutinvalidate%E4%B8%8Epostinvalidate%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB)
+#### [requestLayout、invalidate与postInvalidate](https://github.com/zhpanvip/AndroidNote/wiki/requestLayout%E3%80%81invalidate%E4%B8%8EpostInvalidate)
 
 ### Android屏幕刷新机制
 
