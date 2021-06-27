@@ -10,7 +10,7 @@
 
 判断目标线程是否被中断，不会清除中断标记。
 
--3.java.lang.Thread#interrupted
+- 3.java.lang.Thread#interrupted
 Thread中的一个静态方法，判断目标线程是否被中断，如果是被标记了中断状态，会清除中断标记。
 
 interrupt方法中断线程仅仅是设置了一个中断标记，如果在线程run方法中不去相应中断，则中断标记不会对线程产生任何影响。
