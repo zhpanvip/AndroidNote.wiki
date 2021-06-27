@@ -201,7 +201,7 @@ protected final boolean tryAcquire(int acquires) {
 
 重入锁ReentrantLock，是一个基于AQS并发框架的并发控制类，其内部实现了3个类，分别是Sync、NoFairSync以及FairSync类，其中Sync继承自AQS，实现了释放锁的模板方法tryRelease(int)，而NoFairSync和FairSync都继承自Sync，实现各种获取锁的方法tryAcquire(int)。ReentrantLock的所有方法实现几乎都间接调用了这3个类，因此当我们在使用ReentrantLock时，大部分使用都是在间接调用AQS同步器中的方法，这就是ReentrantLock的内部实现原理
 
-参考链接：https://blog.csdn.net/javazejian/article/details/75043422
+[更多详情参考](https://juejin.cn/post/6975435256111300621)
 
 
 ## 了解各种锁
