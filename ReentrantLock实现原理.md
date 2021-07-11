@@ -646,3 +646,5 @@ private void unparkSuccessor(Node node) {
 
 [这一次，彻底搞懂Java中的ReentranLock实现原理
 ](https://juejin.cn/post/6975435256111300621)
+
+[深入理解Java线程的等待与唤醒机制（二）](https://juejin.cn/post/6980655421497278495)
