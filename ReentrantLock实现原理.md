@@ -1,189 +1,234 @@
-## Lock接口
-synchronized属于隐式锁，即锁的持有与释放都是隐式的，我们无需干预，而本篇我们要讲解的是显式锁，即锁的持有和释放都必须由我们手动编写。在Java 1.5中，官方在concurrent并发包中加入了Lock接口，该接口中提供了lock()方法和unLock()方法对显式加锁和显式释放锁操作进行支持，简单了解一下代码编写，如下：
+## 一、初识ReentranLock
 
-```
-Lock lock = new ReentrantLock();
-lock.lock();
-try{
-    //临界区......
-}finally{
-    lock.unlock();
-}
-```
+上篇文章我们深入分析了synchronized关键字的实现原理。那么本篇文章我们来认识一下Java中另外一个同步机制--ReentranLock。ReentranLock是在JDK1.5的java.util.concurrent包中引入的。相比synchronized，ReentranLock拥有更强大的并发功能。在深入分析ReentranLock之前，我们先来了解一下ReentranLock的使用。
 
-正如代码所显示(ReentrantLock是Lock的实现类，稍后分析)，当前线程使用lock()方法与unlock()对临界区进行包围，其他线程由于无法持有锁将无法进入临界区直到当前线程释放锁，注意unlock()操作必须在finally代码块中，这样可以确保即使临界区执行抛出异常，线程最终也能正常释放锁，Lock接口还提供了锁以下相关方法
-```
-public interface Lock {
-    //加锁
-    void lock();
+### 1.ReentranLock使用
+上篇文章介绍的synchronized关键字是一种隐式锁，即它的加锁与释放是自动的，无需我们关心。而ReentranLock是一种显式锁，需要我们手动编写加锁和释放锁的代码。下面我们来看下ReentranLock的使用方法。
 
-    //解锁
-    void unlock();
 
-    //可中断获取锁，与lock()不同之处在于可响应中断操作，即在获
-    //取锁的过程中可中断，注意synchronized在获取锁时是不可中断的
-    void lockInterruptibly() throws InterruptedException;
+```java
+public class ReentranLockDemo {
+    // 实例化一个非公平锁，构造方法的参数为true表示公平锁，false为非公平锁。
+    private final ReentrantLock lock = new ReentrantLock(false);
+    private int i;
 
-    //尝试非阻塞获取锁，调用该方法后立即返回结果，如果能够获取则返回true，否则返回false
-    boolean tryLock();
-
-    //根据传入的时间段获取锁，在指定时间内没有获取锁则返回false，如果在指定时间内当前线程未被中并断获取到锁则返回true
-    boolean tryLock(long time, TimeUnit unit) throws InterruptedException;
-
-    //获取等待通知组件，该组件与当前锁绑定，当前线程只有获得了锁
-    //才能调用该组件的wait()方法，而调用后，当前线程将释放锁。
-    Condition newCondition();
-}
-
-```
-
-## 重入锁ReetrantLock
-
-重入锁ReetrantLock，JDK 1.5新增的类，实现了Lock接口，作用与synchronized关键字相当，但比synchronized更加灵活。ReetrantLock本身也是一种支持重进入的锁，即该锁可以支持一个线程对资源重复加锁，同时也支持公平锁与非公平锁。所谓的公平与非公平指的是在请求先后顺序上，先对锁进行请求的就一定先获取到锁，那么这就是公平锁，反之，如果对于锁的获取并没有时间上的先后顺序，如后请求的线程可能先获取到锁，这就是非公平锁，一般而言非，非公平锁机制的效率往往会胜过公平锁的机制，但在某些场景下，可能更注重时间先后顺序，那么公平锁自然是很好的选择。需要注意的是ReetrantLock支持对同一线程重加锁，但是加锁多少次，就必须解锁多少次，这样才可以成功释放锁。下面看看ReetrantLock的简单使用案例：
-```
-public class ReenterLock implements Runnable{
-    public static ReentrantLock lock=new ReentrantLock();
-    public static int i=0;
-    @Override
-    public void run() {
-        for(int j=0;j<10000000;j++){
-            lock.lock();
-            //支持重入锁
-            lock.lock();
-            try{
-                i++;
-            }finally{
-                //执行两次解锁
-                lock.unlock();
+    public void testLock() {
+        // 拿锁，如果拿不到会一直等待
+        lock.lock();
+        try {
+            try {
+                // 再次尝试拿锁(可重入)，拿锁最多等待100毫秒
+                if (lock.tryLock(100, TimeUnit.MILLISECONDS))
+                    i++;
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            } finally {
+                // 释放锁
                 lock.unlock();
             }
+        } finally {
+            // 释放锁
+            lock.unlock();
         }
-    }
-    public static void main(String[] args) throws InterruptedException {
-        ReenterLock tl=new ReenterLock();
-        Thread t1=new Thread(tl);
-        Thread t2=new Thread(tl);
-        t1.start();t2.start();
-        t1.join();t2.join();
-        //输出结果：20000000
-        System.out.println(i);
-    }
-}
 
-```
-ReenterLock的用法还是非常简单的，除了实现Lock接口的方法，ReenterLock其他方法说明如下
-```
-//查询当前线程保持此锁的次数。
-int getHoldCount() 
-
-//返回目前拥有此锁的线程，如果此锁不被任何线程拥有，则返回 null。      
-protected  Thread   getOwner(); 
-
-//返回一个 collection，它包含可能正等待获取此锁的线程，其内部维持一个队列，这点稍后会分析。      
-protected  Collection<Thread>   getQueuedThreads(); 
-
-//返回正等待获取此锁的线程估计数。   
-int getQueueLength();
-
-// 返回一个 collection，它包含可能正在等待与此锁相关给定条件的那些线程。
-protected  Collection<Thread>   getWaitingThreads(Condition condition); 
-
-//返回等待与此锁相关的给定条件的线程估计数。       
-int getWaitQueueLength(Condition condition);
-
-// 查询给定线程是否正在等待获取此锁。     
-boolean hasQueuedThread(Thread thread); 
-
-//查询是否有些线程正在等待获取此锁。     
-boolean hasQueuedThreads();
-
-//查询是否有些线程正在等待与此锁有关的给定条件。     
-boolean hasWaiters(Condition condition); 
-
-//如果此锁的公平设置为 true，则返回 true。     
-boolean isFair() 
-
-//查询当前线程是否保持此锁。      
-boolean isHeldByCurrentThread() 
-
-//查询此锁是否由任意线程保持。        
-boolean isLocked()  
-
-```
-
-实际上ReetrantLock是基于AQS并发框架实现的,[先深入了解AQS](https://github.com/zhpanvip/AndroidNote/wiki/AQS%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
-
-
-## ReetrantLock中非公平锁
-AQS同步器的实现依赖于内部的同步队列(FIFO的双向链表对列)完成对同步状态(state)的管理，当前线程获取锁(同步状态)失败时，AQS会将该线程以及相关等待信息包装成一个节点(Node)并将其加入同步队列，同时会阻塞当前线程，当同步状态释放时，会将头结点head中的线程唤醒，让其尝试获取同步状态。关于同步队列和Node结点，前面我们已进行了较为详细的分析，这里重点分析一下获取同步状态和释放同步状态以及如何加入队列的具体操作，这里从ReetrantLock入手分析AQS的具体实现，我们先以非公平锁为例进行分析。
-
-```
-//默认构造，创建非公平锁NonfairSync
-public ReentrantLock() {
-    sync = new NonfairSync();
-}
-//根据传入参数创建锁类型
-public ReentrantLock(boolean fair) {
-    sync = fair ? new FairSync() : new NonfairSync();
-}
-
-//加锁操作
-public void lock() {
-     sync.lock();
-}
-
-```
-前面说过sync是个抽象类，存在两个不同的实现子类，这里从非公平锁入手，看看其实现
-```
-/**
- * 非公平锁实现
- */
-static final class NonfairSync extends Sync {
-    //加锁
-    final void lock() {
-        //执行CAS操作，获取同步状态
-        if (compareAndSetState(0, 1))
-       //成功则将独占锁线程设置为当前线程  
-          setExclusiveOwnerThread(Thread.currentThread());
-        else
-            //否则再次请求同步状态
-            acquire(1);
     }
 }
 ```
-这里获取锁时，首先对同步状态执行CAS操作，尝试把state的状态从0设置为1，如果返回true则代表获取同步状态成功，也就是当前线程获取锁成，可操作临界资源，如果返回false，则表示已有线程持有该同步状态(其值为1)，获取锁失败，注意这里存在并发的情景，也就是可能同时存在多个线程设置state变量，因此是CAS操作保证了state变量操作的原子性。返回false后，执行 acquire(1)方法，该方法是AQS中的方法，它对中断不敏感，即使线程获取同步状态失败，进入同步队列，后续对该线程执行中断操作也不会从同步队列中移出，方法如下
+上述代码中lock.lock()会进行拿锁操作，如果拿不到锁则会一直等待。如果拿到锁之后则会执行try代码块中的代码。接下来在try代码块中又通过tryLock(100, TimeUnit.MILLISECONDS)方法尝试再次拿锁，此时，拿锁最多会等待100毫秒，如果在100毫秒内能获得锁，则tryLock方法返回true，拿锁成功，执行i++操作，如果返回false，获取锁失败，i++不会被执行。（因为第一次线程已经拿到锁了，由于ReentranLock是可重入，因此，第二次必定能拿到锁。此处仅仅为了演示ReetranLock的使用，不必纠结）。
 
-```
-public final void acquire(int arg) {
-    //再次尝试获取同步状态
-    if (!tryAcquire(arg) &&
-        acquireQueued(addWaiter(Node.EXCLUSIVE), arg))
-        selfInterrupt();
+另外，要注意被ReentranLock加锁区域必须用try代码块包裹，且释放锁需要在finally中来避免死锁。执行几次加锁，就需要几次释放锁。
+### 2.公平锁与非公平锁
+上一小节我们在代码中实例化了一个非公平的ReentranLock锁，什么是公平锁与非公平锁呢？
+
+
+> **公平锁**是指多个线程按照申请锁的顺序来获取锁，线程直接进入同步队列中排队，队列中最先到的线程先获得锁。**非公平锁**是多个线程加锁时每个线程都会先去尝试获取锁，如果刚好获取到锁，那么线程无需等待，直接执行，如果获取不到锁才会被加入同步队列的队尾等待执行。
+
+当然，公平锁和非公平锁各有优缺点，适用于不同的场景。公平锁的优点在于各个线程公平平等，每个线程等待一段时间后，都有执行的机会，而它的缺点相较于于非公平锁整体执行速度更慢，吞吐量更低。同步队列中除第一个线程以外的所有线程都会阻塞，CPU唤醒阻塞线程的开销比非公平锁大。
+
+而非公平锁非公平锁的优点是可以减少唤起线程的开销，整体的吞吐效率高，因为线程有几率不阻塞直接获得锁，CPU不必唤醒所有线程。它的缺点呢也比较明显，即队列中等待的线程可能一直或者长时间获取不到锁。
+
+### 3.可重入锁与非可重入锁
+在本章的第1小节同时也提到了可重入锁的概念：
+
+> **可重入锁**又名递归锁，是指同一个线程在获取外层同步方法锁的时候，再进入该线程的内层同步方法会自动获取锁（前提锁对象得是同一个对象或者class），不会因为之前已经获取过还没释放而阻塞。**非可重入锁**与可重入锁是对立的关系，即一个线程在获取到外层同步方法锁后，再进入该方法的内层同步方法无法获取到锁，即使锁是同一个对象。
+
+上篇文章讲到的synchronized与本篇讲的ReentranLock都属于可重入锁。可重入锁可以有效避免死锁的产生。
+
+### 4.排他锁与共享锁
+由于后文中还会涉及到排它锁与共享锁的概念，因此在这里一并解释了。
+
+> **排他锁**也叫独占锁，是指该锁一次只能被一个线程所持有。如果线程T对数据A加上排它锁后，则其他线程不能再对A加任何类型的锁。获得排它锁的线程即能读数据又能修改数据。**共享锁**是指该锁可被多个线程所持有。如果线程T对数据A加上共享锁后，则其他线程只能对A再加共享锁，不能加排它锁。获得共享锁的线程只能读数据，不能修改数据。
+
+
+## 二、ReentranLock源码简析
+接下来我们来看一下ReentranLock类的代码结构：
+
+
+```Java
+public class ReentrantLock implements Lock, java.io.Serializable {
+
+    private final Sync sync;
+    
+    public ReentrantLock() {
+        sync = new NonfairSync();
+    }
+
+    public ReentrantLock(boolean fair) {
+        sync = fair ? new FairSync() : new NonfairSync();
+    }
+    
+    // ...省略其它代码
 }
-
 ```
-这里传入参数arg表示要获取同步状态后设置的值(即要设置state的值)，因为要获取锁，而status为0时是释放锁，1则是获取锁，所以这里一般传递参数为1，进入方法后首先会执行tryAcquire(arg)方法，在前面分析过该方法在AQS中并没有具体实现，而是交由子类实现，因此该方法是由ReetrantLock类内部实现的
+可以看到，ReentrantLock的代码结构非常简单。它实现了Lock和Serializable两个接口，同时有两个构造方法，在无参构造方法中初始化了一个非公平锁，在有参构造方法中根据参数决定是初始化公平锁还是非公平锁。
 
+接下来，我们看一下Lock接口的代码：
 
-
-
-## ReetrantLock中公平锁
-
-了解完ReetrantLock中非公平锁的实现后，我们再来看看公平锁。与非公平锁不同的是，在获取锁的时，公平锁的获取顺序是完全遵循时间上的FIFO规则，也就是说先请求的线程一定会先获取锁，后来的线程肯定需要排队，这点与前面我们分析非公平锁的nonfairTryAcquire(int acquires)方法实现有锁不同，下面是公平锁中tryAcquire()方法的实现
-
+```Java
+public interface Lock {
+    // 获取锁
+    void lock();
+    // 获取可中断锁，即在拿锁过程中可中断，synchronized是不可中断锁。
+    void lockInterruptibly() throws InterruptedException;
+    // 尝试获取锁，成功返回true，失败返回false
+    boolean tryLock();
+    // 在给定时间内尝试获取锁，成功返回true，失败返回false
+    boolean tryLock(long time, TimeUnit unit) throws InterruptedException;
+    // 释放锁
+    void unlock();
+    // 等待与唤醒机制
+    Condition newCondition();
+}
 ```
-//公平锁FairSync类中的实现
-protected final boolean tryAcquire(int acquires) {
+可以看到在Lock中定义了多个获取锁的方法，以及释放锁的方法。同时还有一个与等待与唤醒机制有关系的newCondition方法。本篇文章我们暂且不讨论Condition。
+
+那么既然ReentrantLock实现Lock接口，它一定也实现了这些方法，看下ReentrantLock中的实现：
+
+```Java
+public class ReentrantLock implements Lock, java.io.Serializable {
+
+    private final Sync sync;
+    
+    public void lock() {
+        sync.acquire(1);
+    }
+    
+    public void lockInterruptibly() throws InterruptedException {
+        sync.acquireInterruptibly(1);
+    }    
+    
+    public boolean tryLock() {
+        return sync.nonfairTryAcquire(1);
+    }
+    
+    public boolean tryLock(long timeout, TimeUnit unit)
+            throws InterruptedException {
+        return sync.tryAcquireNanos(1, unit.toNanos(timeout));
+    }
+    
+    public void unlock() {
+        sync.release(1);
+    }
+    
+    // ...省略其它代码
+}
+```
+
+可以看到ReentrantLock中对这几个方法的实现非常简单。都是调用了Sync中的相关方法。可见ReentrantLock所有拿锁和释放锁的操作都是通过Sync这个成员变量来实现的。Sync是ReentrantLock中的一个抽象内部类，它的源码如下：
+
+```Java
+    abstract static class Sync extends AbstractQueuedSynchronizer {
+
+        // 尝试获取非公平锁
+        final boolean nonfairTryAcquire(int acquires) {
             final Thread current = Thread.currentThread();
             int c = getState();
+            // 未上锁状态
             if (c == 0) {
-            //注意！！这里先判断同步队列是否存在结点
-                if (!hasQueuedPredecessors() &&
-                    compareAndSetState(0, acquires)) {
+                // 通过CAS尝试拿锁
+                if (compareAndSetState(0, acquires)) {                    
+                    // 设置持有排他锁的线程
                     setExclusiveOwnerThread(current);
                     return true;
                 }
             }
+            // 如果是已上锁状态，判断持有锁的线程是不是自己，这里即可重入锁的实现
+            else if (current == getExclusiveOwnerThread()) {
+                int nextc = c + acquires;
+                if (nextc < 0) // overflow
+                    throw new Error("Maximum lock count exceeded");
+                setState(nextc);
+                return true;
+            }
+            return false;
+        }
+        // 释放锁
+        protected final boolean tryRelease(int releases) {
+            int c = getState() - releases;
+            if (Thread.currentThread() != getExclusiveOwnerThread())
+                throw new IllegalMonitorStateException();
+            boolean free = false;
+            if (c == 0) {
+                free = true;
+                setExclusiveOwnerThread(null);
+            }
+            setState(c);
+            return free;
+        }
+
+        protected final boolean isHeldExclusively() {
+            return getExclusiveOwnerThread() == Thread.currentThread();
+        }
+        // 获取持有锁的线程
+        final Thread getOwner() {
+            return getState() == 0 ? null : getExclusiveOwnerThread();
+        }
+        // 获取持有锁线程重入的次数
+        final int getHoldCount() {
+            return isHeldExclusively() ? getState() : 0;
+        }
+        // 是否上锁状态
+        final boolean isLocked() {
+            return getState() != 0;
+        }
+
+        // ...省略其他代码
+    }
+```
+可以看到Sync中的代码逻辑也并不复杂。通过nonfairTryAcquire方法实现非公平锁的拿锁操作，tryRelease则实现了释放锁的操作。其它还有几个与锁状态相关的方法。细心的同学会发现Sync对锁状态的判断都是通过state来实现的，state为0表示未加锁状态，state大于0表示加锁状态。关于state我们在后文中还会提及。
+
+另外，由于Sync是一个抽象类，那必然有继承它的类。在ReentrantLock中有两个Sync的实现，分别为NonfairSync与FairSync。从名字上可以看到一个是非公平锁，一个是非公平锁。
+
+首先来看下NonfairSync非公平锁的实现：
+
+```java
+    static final class NonfairSync extends Sync {
+        private static final long serialVersionUID = 7316153563782823691L;
+        protected final boolean tryAcquire(int acquires) {
+            return nonfairTryAcquire(acquires);
+        }
+    }
+```
+上边我们也提到了Sync中已经实现了非公平锁的逻辑了，所以NonfairSync的代码非常简单，仅仅在tryAcquire中直接调用了nonfairTryAcquire。
+
+FairSync公平锁的代码如下：
+
+```Java
+static final class FairSync extends Sync {
+        protected final boolean tryAcquire(int acquires) {
+            final Thread current = Thread.currentThread();
+            int c = getState();
+            // 未上锁状态
+            if (c == 0) {
+                // 首先判断没有等待节点时才会开启CAS去拿锁
+                if (!hasQueuedPredecessors() &&
+                    compareAndSetState(0, acquires)) {
+                    // 设置持有排他锁的线程
+                    setExclusiveOwnerThread(current);
+                    return true;
+                }
+            }
+            // 与非公平锁一样，持有锁线程是自己，则可重入
             else if (current == getExclusiveOwnerThread()) {
                 int nextc = c + acquires;
                 if (nextc < 0)
@@ -193,106 +238,411 @@ protected final boolean tryAcquire(int acquires) {
             }
             return false;
         }
+    }
 ```
-该方法与nonfairTryAcquire(int acquires)方法唯一的不同是在使用CAS设置尝试设置state值前，调用了hasQueuedPredecessors()判断同步队列是否存在结点，如果存在必须先执行完同步队列中结点的线程，当前线程进入等待状态。这就是非公平锁与公平锁最大的区别，即公平锁在线程请求到来时先会判断同步队列是否存在结点，如果存在先执行同步队列中的结点线程，当前线程将封装成node加入同步队列等待。而非公平锁呢，当线程请求到来时，不管同步队列是否存在线程结点，直接尝试获取同步状态，获取成功直接访问共享资源，但请注意在绝大多数情况下，非公平锁才是我们理想的选择，毕竟从效率上来说非公平锁总是胜于公平锁。
+可以看到在tryAcquire中实现了公平锁的操作，这段代码与与非公平锁的实现其实只有一句之差。即公平锁先去判断了同步队列中是否有在等待的线程，如果没有才会去进行拿锁操作。而非公平锁不会管是否有同步队列，先去拿了再说。
+
+到这里，关于ReentrantLock的源码基本已经分析完了，但是我们并没有看到拿锁和释放锁的底层逻辑。而这些逻辑都在Sync的父类AbstractQueuedSynchronizer中实现。
 
 
-## 总结
+## 三、AbstractQueuedSynchronizer
 
-重入锁ReentrantLock，是一个基于AQS并发框架的并发控制类，其内部实现了3个类，分别是Sync、NoFairSync以及FairSync类，其中Sync继承自AQS，实现了释放锁的模板方法tryRelease(int)，而NoFairSync和FairSync都继承自Sync，实现各种获取锁的方法tryAcquire(int)。ReentrantLock的所有方法实现几乎都间接调用了这3个类，因此当我们在使用ReentrantLock时，大部分使用都是在间接调用AQS同步器中的方法，这就是ReentrantLock的内部实现原理
-
-[更多详情参考](https://juejin.cn/post/6975435256111300621)
+AbstractQueuedSynchronizer可以翻译为队列同步器，通常简称为AQS。国际惯例，还是先来看一下AbstractQueuedSynchronizer类的内部结构：
 
 
-## 了解各种锁
-### 自旋锁
-
-自旋锁原理非常简单，如果持有锁的线程能在很短时间内释放锁资源，那么那些等待竞争锁的线程就不需要做内核态和用户态之间的切换进入阻塞挂起状态，它们只需要等一等（自旋），等持有锁的线程释放锁后即可立即获取锁，这样就避免用户线程和内核的切换的消耗。
-
-但是线程自旋是需要消耗CPU的，说白了就是让CPU在做无用功，线程不能一直占用CPU自旋做无用功，所以需要设定一个自旋等待的最大时间。
-
-如果持有锁的线程执行的时间超过自旋等待的最大时间扔没有释放锁，就会导致其它争用锁的线程在最大等待时间内还是获取不到锁，这时争用线程会停止自旋进入阻塞状态。
-
-自旋锁的优缺点
-
-自旋锁尽可能的减少线程的阻塞，这对于锁的竞争不激烈，且占用锁时间非常短的代码块来说性能能大幅度的提升，因为自旋的消耗会小于线程阻塞挂起操作的消耗！
-
-但是如果锁的竞争激烈，或者持有锁的线程需要长时间占用锁执行同步块，这时候就不适合使用自旋锁了，因为自旋锁在获取锁前一直都是占用cpu做无用功，占着XX不XX，线程自旋的消耗大于线程阻塞挂起操作的消耗，其它需要cup的线程又不能获取到cpu，造成cpu的浪费。
-
-自旋锁时间阈值
-
-自旋锁的目的是为了占着CPU的资源不释放，等到获取到锁立即进行处理。但是如何去选择自旋的执行时间呢？如果自旋执行时间太长，会有大量的线程处于自旋状态占用CPU资源，进而会影响整体系统的性能。因此自旋次数很重要
-
-JVM对于自旋次数的选择，jdk1.5默认为10次，在1.6引入了适应性自旋锁，适应性自旋锁意味着自旋的时间不在是固定的了，而是由前一次在同一个锁上的自旋时间以及锁的拥有者的状态来决定，基本认为一个线程上下文切换的时间是最佳的一个时间。
-
-JDK1.6中-XX:+UseSpinning开启自旋锁； JDK1.7后，去掉此参数，由jvm控制；
-
-锁的状态
-
-一共有四种状态，无锁状态，偏向锁状态，轻量级锁状态和重量级锁状态，它会随着竞争情况逐渐升级。锁可以升级但不能降级，目的是为了提高获得锁和释放锁的效率。
-
-### 偏向锁
-
-引入背景：大多数情况下锁不仅不存在多线程竞争，而且总是由同一线程多次获得，为了让线程获得锁的代价更低而引入了偏向锁，减少不必要的CAS操作。
-
-偏向锁，顾名思义，它会偏向于第一个访问锁的线程，如果在运行过程中，同步锁只有一个线程访问，不存在多线程争用的情况，则线程是不需要触发同步的，减少加锁／解锁的一些CAS操作（比如等待队列的一些CAS操作），这种情况下，就会给线程加一个偏向锁。 如果在运行过程中，遇到了其他线程抢占锁，则持有偏向锁的线程会被挂起，JVM会消除它身上的偏向锁，将锁恢复到标准的轻量级锁。它通过消除资源无竞争情况下的同步原语，进一步提高了程序的运行性能。
-
-偏向锁获取过程：
-
-步骤1、 访问Mark Word中偏向锁的标识是否设置成1，锁标志位是否为01，确认为可偏向状态。
-
-步骤2、 如果为可偏向状态，则测试线程ID是否指向当前线程，如果是，进入步骤5，否则进入步骤3。
-
-步骤3、 如果线程ID并未指向当前线程，则通过CAS操作竞争锁。如果竞争成功，则将Mark Word中线程ID设置为当前线程ID，然后执行5；如果竞争失败，执行4。
-
-步骤4、 如果CAS获取偏向锁失败，则表示有竞争。当到达全局安全点（safepoint）时获得偏向锁的线程被挂起，偏向锁升级为轻量级锁，然后被阻塞在安全点的线程继续往下执行同步代码。（撤销偏向锁的时候会导致stop the word）
-
-步骤5、 执行同步代码。
-
-偏向锁的释放：
-
-偏向锁的撤销在上述第四步骤中有提到。偏向锁只有遇到其他线程尝试竞争偏向锁时，持有偏向锁的线程才会释放偏向锁，线程不会主动去释放偏向锁。偏向锁的撤销，需要等待全局安全点（在这个时间点上没有字节码正在执行），它会首先暂停拥有偏向锁的线程，判断锁对象是否处于被锁定状态，撤销偏向锁后恢复到未锁定（标志位为“01”）或轻量级锁（标志位为“00”）的状态。
-
-偏向锁的适用场景
-
-始终只有一个线程在执行同步块，在它没有执行完释放锁之前，没有其它线程去执行同步块，在锁无竞争的情况下使用，一旦有了竞争就升级为轻量级锁，升级为轻量级锁的时候需要撤销偏向锁，撤销偏向锁的时候会导致stop the word操作； 
-
-在有锁的竞争时，偏向锁会多做很多额外操作，尤其是撤销偏向所的时候会导致进入安全点，安全点会导致stw，导致性能下降，这种情况下应当禁用。
-jvm开启/关闭偏向锁
-
-开启偏向锁：-XX:+UseBiasedLocking -XX:BiasedLockingStartupDelay=0
-
-关闭偏向锁：-XX:-UseBiasedLocking
-
-### 轻量级锁
-
-轻量级锁是由偏向锁升级来的，偏向锁运行在一个线程进入同步块的情况下，当第二个线程加入锁争用的时候，偏向锁就会升级为轻量级锁；
- 
-轻量级锁的加锁过程：
-
-在代码进入同步块的时候，如果同步对象锁状态为无锁状态且不允许进行偏向（锁标志位为“01”状态，是否为偏向锁为“0”），虚拟机首先将在当前线程的栈帧中建立一个名为锁记录（Lock Record）的空间，用于存储锁对象目前的Mark Word的拷贝，官方称之为 Displaced Mark Word。
-
-拷贝成功后，虚拟机将使用CAS操作尝试将对象的Mark Word更新为指向Lock Record的指针，并将Lock record里的owner指针指向object mark word。如果更新成功，则执行步骤4，否则执行步骤5。
-
-如果这个更新动作成功了，那么这个线程就拥有了该对象的锁，并且对象Mark Word的锁标志位设置为“00”，即表示此对象处于轻量级锁定状态
-
-如果这个更新操作失败了，虚拟机首先会检查对象的Mark Word是否指向当前线程的栈帧，如果是就说明当前线程已经拥有了这个对象的锁，那就可以直接进入同步块继续执行。否则说明多个线程竞争锁，当竞争线程尝试占用轻量级锁失败多次之后，轻量级锁就会膨胀为重量级锁，重量级线程指针指向竞争线程，竞争线程也会阻塞，等待轻量级线程释放锁后唤醒他。锁标志的状态值变为“10”，Mark Word中存储的就是指向重量级锁（互斥量）的指针，后面等待锁的线程也要进入阻塞状态。
+```Java
+public abstract class AbstractQueuedSynchronizer
+    extends AbstractOwnableSynchronizer
+    implements java.io.Serializable {
+    
+    protected AbstractQueuedSynchronizer() { } 
+    // 同步队列的头结点
+    private transient volatile Node head;
+    // 同步队列的尾结点
+    private transient volatile Node tail;
+    // 同步状态
+    private volatile int state;
+    
+}
+```
+AbstractQueuedSynchronizer类继承了AbstractOwnableSynchronizer，AbstractOwnableSynchronizer中的代码如下：
 
 
-### 可重入锁
+```Java
+public abstract class AbstractOwnableSynchronizer
+    implements java.io.Serializable {
 
-重进入是指任意线程在获取到锁之后能够再次获取该锁而不会被锁所阻塞，该特性的实现需要解决以下两个问题。
+    private transient Thread exclusiveOwnerThread;
 
-- 1）线程再次获取锁。锁需要去识别获取锁的线程是否为当前占据锁的线程，如果是，则再次成功获取。
-- 2）锁的最终释放。线程重复n次获取了锁，随后在第n次释放该锁后，其他线程能够获取到该锁。锁的最终释放要求锁对于获取进行计数自增，计数表示当前锁被重复获取的次数，而锁被释放时，计数自减，当计数等于0时表示锁已经成功释放。
+    protected final void setExclusiveOwnerThread(Thread thread) {
+        exclusiveOwnerThread = thread;
+    }
 
-nonfairTryAcquire方法增加了再次获取同步状态的处理逻辑：通过判断当前线程是否为获取锁的线程来决定获取操作是否成功，如果是获取锁的线程再次请求，则将同步状态值进行增加并返回true，表示获取同步状态成功。同步状态表示锁被一个线程重复获取的次数。
+    protected final Thread getExclusiveOwnerThread() {
+        return exclusiveOwnerThread;
+    }
+}
+```
 
-如果该锁被获取了n次，那么前(n-1)次tryRelease(int releases)方法必须返回false，而只有同步状态完全释放了，才能返回true。可以看到，该方法将同步状态是否为0作为最终释放的条件，当同步状态为0时，将占有线程设置为null，并返回true，表示释放成功。
+可以看到AbstractOwnableSynchronizer与AbstractQueuedSynchronizer中维护了四个成员，分别为：Thread类型的exclusiveOwnerThread，Node类型的head和tail以及一个int类型的state。
 
-### 公平和非公平锁
+- **exclusiveOwnerThread** 表示独占当前锁的线程
+- **head与tail** 分别表示了等待线程队列的头结点和尾结点；
+- **state** 表示同步的状态，为0时表示未加锁状态，而大于0时表示加锁状态。
 
-ReentrantLock的构造函数中，默认的无参构造函数将会把Sync对象创建为NonfairSync对象，这是一个“非公平锁”；而另一个构造函数ReentrantLock(boolean fair)传入参数为true时将会把Sync对象创建为“公平锁”FairSync。
 
-nonfairTryAcquire(int acquires)方法，对于非公平锁，只要CAS设置同步状态成功，则表示当前线程获取了锁，而公平锁则不同。tryAcquire方法，该方法与nonfairTryAcquire(int acquires)比较，唯一不同的位置为判断条件多了hasQueuedPredecessors()方法，即加入了同步队列中当前节点是否有前驱节点的判断，如果该方法返回true，则表示有线程比当前线程更早地请求获取锁，因此需要等待前驱线程获取并释放锁之后才能继续获取锁。
+看到这里，不禁想起上篇文章讲到的synchronized锁中的monitor对象。在monitor对象中同样维护了一个_ower字段表示持有锁的线程，维护了一个_EntryList和_WaitSet的集合用来存放等待和阻塞的线程，以及一个计数器count表示锁的状态，为0时即为未加锁状态，大于0时则为加锁状态。
 
+是不是惊奇的发现AQS与synchronized的monitor竟然有异曲同工之妙。但是AQS的功能却远不止如此。
+
+## 四、从AQS看ReentranLock
+
+了解了AQS后，我们再回到ReentranLock中来。
+
+### 1.ReentranLock的lock方法
+
+以ReentranLock的lock方法为例继续分析。我们知道lock方法调用了Sync的acquire：
+
+
+```Java
+    // ReentranLock
+    public void lock() {
+        sync.acquire(1);
+    }
+```
+但Sync中并没有实现acquire方法，而是在Sync的父类AbstractQueuedSynchronizer中实现的。那么我们就来看下AbstractQueuedSynchronizer的acquire方法：
+
+
+```Java
+    // AbstractQueuedSynchronizer
+    
+    public final void acquire(int arg) {
+        if (!tryAcquire(arg) &&
+            acquireQueued(addWaiter(Node.EXCLUSIVE), arg))
+            selfInterrupt();
+    }
+
+```
+
+在AQS的acquire方法中首先调用了tryAcquire，而AQS中没有实现tryAcquire,而是抛出了一个异常：
+
+
+```Java
+    protected boolean tryAcquire(int arg) {
+        throw new UnsupportedOperationException();
+    }
+```
+tryAcquire的实现在上一章的NonfairSync和FairSync类中已经分析过了，这个方法会通过CAS去尝试拿锁，返回值表示是否成功获取锁。最理想的情况是通过tryAcquire方法直接拿到了锁。但是如果没有拿到锁该怎么办呢？可以看到在tryAcquire返回false的时候接着又调用了addWaiter方法将其加入到了同步队列。这意味着线程进入到了阻塞状态，排队并且等待阻塞唤醒机制，这一机制主要是依赖一个变形的CLH队列来实现的，同时唤醒线程就是在acquireQueued方法中，后边详细分析
+
+
+### 2.AQS与双向CLH队列
+
+CLH队列是Craig、Landin and Hagersten队列的简称（Craig、Landin and Hagersten是三个人的名字），它是单向链表。而AQS中的队列是CLH变体的虚拟双向队列。在AQS中将每条请求锁的线程封装成一个Node节点来实现锁的分配。关于Node节点，在上文中已经有所提及，来看一下Node中的代码：
+
+
+```Java
+static final class Node {
+    // 共享模式
+    static final Node SHARED = new Node();
+    // 独占模式
+    static final Node EXCLUSIVE = null;
+    // 线程已处于结束状态的标记
+    static final int CANCELLED =  1;
+    // 线程在等待被唤醒的标记
+    static final int SIGNAL    = -1;
+    // 条件状态
+    static final int CONDITION = -2;
+    // 共享模式下的状态
+    static final int PROPAGATE = -3;
+    // 表示等待状态，有以上四种
+    volatile int waitStatus;
+    // 同步队列的前驱节点
+    volatile Node prev;
+    // 同步队列的后继节点
+    volatile Node next;
+    // 等待的线程
+    volatile Thread thread;
+
+    Node nextWaiter;
+    
+    Node() {}
+
+    Node(Node nextWaiter) {
+        this.nextWaiter = nextWaiter;
+        THREAD.set(this, Thread.currentThread());
+    }
+
+    Node(int waitStatus) {
+        WAITSTATUS.set(this, waitStatus);
+        THREAD.set(this, Thread.currentThread());
+    }
+
+   // ...省略其他代码
+ 
+}
+```
+
+可以看到，在Node中封装了等待的线程和线程当前的状态，其中线程的状态有四种，分别为CANCELLED、SIGNAL、CONDITION和PROPAGATE，它们分别表示的含义如下：
+- **CANCELLED** 表示线程被取消的状态。同步队列中的线程等待超时或者被中断后会将waitStatus改为CANCELLED。
+
+- **SIGNAL** 表示节点处于被唤醒状态，当其前驱结点释放了同步锁或者被取消后就会通知处于SIGNAL状态的后继节点的线程执行。
+
+- **CONDITION** 处于等待队列中的节点会被标记为此种状态，当调用了Condition的singal方法后，CONDITION状态的节点会总等待队列转移到同步队列中，等待获取锁。
+
+- **PROPAGATE** 这种状态与共享模式有关，在共享模式下，表示节点处于可运行状态。
+
+除此之外，Node中还维护了一个前驱节点和一个后继节点。接下来我们来看一下addWaiter方法是怎么将线程封装成Node并插入到同步队列的队尾的。
+
+
+```Java
+// 将当前线程封装成Node，并插入到队尾
+private Node addWaiter(Node mode) {
+    // 实例化包含当前线程的Node节点
+    Node node = new Node(mode);
+    // 执行死循环
+    for (;;) {
+        Node oldTail = tail;
+        if (oldTail != null) {
+            // 设置前驱节点为旧的尾结点
+            node.setPrevRelaxed(oldTail);
+            // 用CAS执行尾部结点替换
+            if (compareAndSetTail(oldTail, node)) {
+                // oldTail的next节点指向node
+                oldTail.next = node;
+                return node;
+            }
+        } else {
+            // 同步队列为空，初始化tail和head，初始化成功后会继续执行死循环，此时oldTail就不为null了
+            initializeSyncQueue();
+        }
+    }
+}
+// 初始化头结点和尾结点
+private final void initializeSyncQueue() {
+    Node h;
+    // 注意这里实例化了一个空的Node节点作为头结点
+    if (HEAD.compareAndSet(this, null, (h = new Node())))
+        // 将尾结点指向头结点
+        tail = h;
+}
+```
+注意，在aquire方法中调用addWaiter方法时传入的参数是Node.EXCLUSIVE，表示独占模式。通过new Node(mode)可以实例化Node时会设置当前线程。
+
+接下来开启一个死循环进行node插入队尾的操作。如果队列不为空的话，那么通过CAS将node节点插入队尾，如果队列为空，则会去初始化队列，在初始化队列中又实例化了一个空的Node节点作为head，并将tail也指向这个头结点，初始化完成后会继续执行死循环进行node插入操作。从这里也可以看出同步队列的头结点是一个不存储任何数据的节点。
+
+在将节点加入到同步队列后，节点就会开启自旋操作，并观察前驱节点的状态，等待满足执行的条件。这一操作是在acquire方法中的acquireQueued()方法中进行的。
+
+```Java
+    final boolean acquireQueued(final Node node, int arg) {
+        boolean interrupted = false;
+        try {
+            // 开启自旋
+            for (;;) {
+                // 获取前驱节点
+                final Node p = node.predecessor();
+                // 如果前驱节点就是head节点了则执行tryAcquire尝试获取锁
+                if (p == head && tryAcquire(arg)) {
+                    // 获取到同步状态后，将当前node设置为头结点
+                    setHead(node);
+                    // 置空后继节点
+                    p.next = null; // help GC
+                    return interrupted;
+                }
+                // p不是头结点，则判断是否要挂起线程
+                if (shouldParkAfterFailedAcquire(p, node))
+                    interrupted |= parkAndCheckInterrupt();
+            }
+        } catch (Throwable t) {
+            cancelAcquire(node);
+            if (interrupted)
+                selfInterrupt();
+            throw t;
+        }
+    }
+ 
+```
+在acquireQueued方法中开启自旋操作，并查看node的前驱节点是不是头结点
+
+如果node前驱节点是头结点，则尝试去获取同步状态，成功之后则可执行同步代码，此时的node节点其实已经无用，调用setHead方法将其设置为head节点（head节点是没有数据的空节点），并置空它的后继节点，以方便垃圾回收。
+
+```Java
+    private void setHead(Node node) {
+        head = node;
+        // 置空当前线程
+        node.thread = null;
+        // 置空前驱节点
+        node.prev = null;
+    }  
+```
+如果node的前驱节点不是头结点，那么则调用shouldParkAfterFailedAcquire方法判断是否要将线程挂起。如果是则调用parkAndCheckInterrupt将线程挂起。
+
+
+```Java
+private static boolean shouldParkAfterFailedAcquire(Node pred, Node node) {
+    // 获取node的等待状态
+    int ws = pred.waitStatus;
+    // 如果状态是等待唤醒则返回true
+    if (ws == Node.SIGNAL)
+        return true;
+    // 状态大于0说明线程处于结束状态
+    if (ws > 0) {
+        // 遍历前驱节点，知道找到线程不是结束状态的node
+        do {
+            node.prev = pred = pred.prev;
+        } while (pred.waitStatus > 0);
+        pred.next = node;
+    } else {
+        // 如果等待状态小于0却又不是SIGNAL状态,则CAS将其改为SIGNAL等待唤醒
+        pred.compareAndSetWaitStatus(ws, Node.SIGNAL);
+    }
+    return false;
+}
+
+private final boolean parkAndCheckInterrupt() {
+    // 挂起线程
+    LockSupport.park(this);
+    // 返回线程的状态
+    return Thread.interrupted();
+}  
+```
+通过lock拿锁的流程到此结束。
+
+### 3.可中断锁lockInterruptibly
+
+在ReentranLock中还支持可中断锁的获取，是通过lockInterruptibly()和tryLock()方法来实现的。我们以lockInterruptibly方法为例来看它与lock方法的区别。
+
+
+```Java
+    // ReentranLock
+    public void lockInterruptibly() throws InterruptedException {
+        sync.acquireInterruptibly(1);
+    }
+```
+接着调用AQS的acquireInterruptibly方法:
+
+```java
+    // AbstractQueuedSynchronizer
+    public final void acquireInterruptibly(int arg)
+            throws InterruptedException {
+        // 如果线程中断，则直接抛出异常
+        if (Thread.interrupted())
+            throw new InterruptedException();
+        // 尝试拿锁    
+        if (!tryAcquire(arg))
+            // 拿锁失败
+            doAcquireInterruptibly(arg);
+    }
+```
+如果尝试拿锁失败后调用doAcquireInterruptibly方法(tryLock方法最终也是调用到了doAcquireInterruptibly方法)：
+
+
+```Java
+    private void doAcquireInterruptibly(int arg)
+        throws InterruptedException {
+        final Node node = addWaiter(Node.EXCLUSIVE);
+        try {
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head && tryAcquire(arg)) {
+                    setHead(node);
+                    p.next = null; // help GC
+                    return;
+                }
+                if (shouldParkAfterFailedAcquire(p, node) &&
+                    parkAndCheckInterrupt())
+                    // 线程中断抛出异常
+                    throw new InterruptedException();
+            }
+        } catch (Throwable t) {
+            cancelAcquire(node);
+            throw t;
+        }
+    }
+```
+可以看到这个方法与acquireQueued方法逻辑几乎一样，而差别在于检测到线程中断后直接抛出异常。
+
+### 4.锁的释放
+ReenTranLock释放锁是通过它自身的unlock方法，而在unlock方法中同样调用了AQS的release方法:
+
+```java
+    public void unlock() {
+        sync.release(1);
+    }
+```
+AQS中的release方法的代码如下：
+
+```java
+    // AbstractQueuedSynchronizer
+    
+    public final boolean release(int arg) {
+        // 尝试释放锁
+        if (tryRelease(arg)) {
+            Node h = head;
+            if (h != null && h.waitStatus != 0)
+                // 唤醒后继节点
+                unparkSuccessor(h);
+            return true;
+        }
+        return false;
+    }
+    
+    protected boolean tryRelease(int arg) {
+        throw new UnsupportedOperationException();
+    }    
+```
+tryRelease是在AbstractQueuedSynchronizer的子类Sync中实现的，上文中我们已经有提及，即操控state，对state减去releases，如果state为0那么久释放锁，并且将排他线程设置为null,最后更新state。代码如下:
+
+
+```Java
+    protected final boolean tryRelease(int releases) {
+        int c = getState() - releases;
+        if (Thread.currentThread() != getExclusiveOwnerThread())
+            throw new IllegalMonitorStateException();
+        boolean free = false;
+        if (c == 0) {
+            free = true;
+            setExclusiveOwnerThread(null);
+        }
+        setState(c);
+        return free;
+    }
+```
+释放锁成功之后则会调用unparkSuccessor来唤起后继节点。代码如下：
+
+
+```Java
+// AbstractQueuedSynchronizer
+private void unparkSuccessor(Node node) {
+
+        int ws = node.waitStatus;
+        // 将节点状态修改为0
+        if (ws < 0)
+            node.compareAndSetWaitStatus(ws, 0);
+        // 拿到后继节点
+        Node s = node.next;
+        if (s == null || s.waitStatus > 0) { // 后继节点为null或者线程为取消状态
+            s = null;
+            // 从尾结点开始遍历
+            for (Node p = tail; p != node && p != null; p = p.prev)
+                if (p.waitStatus <= 0) // 说明该节点处于有效状态
+                    s = p;
+        }
+        // 唤醒线程
+        if (s != null)
+            LockSupport.unpark(s.thread);
+    }
+```
+
+## 五、总结
+
+关于ReentranLock与AQS的实现相对来说比较难以理解。本篇文章虽然写了很长的篇幅，但是也没有面面俱到，讲完ReentranLock与AQS的全部知识点。本篇文章的分析仅仅涉及到了排它锁（独占锁），没有分析ReentranLock共享锁的实现，关于Condition本篇文章并未涉及到。如果后边有时间，可以再写篇文章来分析Condition。
+
+最后，不妨概括一下ReentranLock独占锁拿锁和排队的流程：ReentranLock内部通过FairSync和NonfairSync来实现公平锁和非公平锁。它们都是继承与AQS实现，在AQS内部通过state来标记同步状态，如果state为0，线程可以直接获取锁，如果state大于0，则线程会被封装成Node节点进入CLH队列中等待执行。AQS的CLH队列是一个双向的链表结构，头结点是一个空的Node节点。新来的node节点会被插入队尾并开启自旋去判断它的前驱节点是不是头结点。如果是头结点则尝试获取锁，如果不是头结点，则根据条件进行挂起操作。
+
+画一个流程图大家可做参考：
+
+![aqs.png](https://p1-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/4b9d4b9b98e0483a9f3b4ac8071e226b~tplv-k3u1fbpfcp-watermark.image)
+
+
+[这一次，彻底搞懂Java中的ReentranLock实现原理
+](https://juejin.cn/post/6975435256111300621)
