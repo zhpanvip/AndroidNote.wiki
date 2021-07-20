@@ -105,5 +105,9 @@ public class BinderActivity extends AppCompatActivity {
     }
 ```
 
+### 实现原理
+
+
+
 
 
