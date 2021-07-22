@@ -1,6 +1,6 @@
 ## 事件分发流程
 
-### 1.事件从硬件到Framework的流程
+### 1.事件从驱动到Framework的流程
 
 
 驱动采集源信息到WMS的过程参考 [InputManagerService](https://github.com/zhpanvip/AndroidNote/wiki/InputManagerService)
