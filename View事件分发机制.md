@@ -5,7 +5,7 @@
 
 驱动采集源信息到WMS的过程参考 [InputManagerService](https://github.com/zhpanvip/AndroidNote/wiki/InputManagerService)
 
-#### 2.ViewRootImpl中对事件的处理
+### 2.ViewRootImpl中对事件的处理
 
 在最新的 Android 系统中，事件是由InputStage来分别处理，它们都有一个回调接口 onProcess 函数，这些都声明在 ViewRootImpl 内部类里面，并且在 setView 里面进行注册，比如有 ViewPreImeInputStage 用于分发 KeyEvent.
 ```
