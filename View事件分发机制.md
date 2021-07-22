@@ -2,14 +2,10 @@
 
 ### 1.事件从硬件到Framework的流程
 
-Android系统中的输入事件为InputEvent,InputEvent又分为KeyEvent和MotionEvent。KeyEvent对应着键盘输入事件，而MotionEvent则对应着屏幕触摸事件。这两种事件都由InputManager统一分发。
 
-在系统启动时，SystemServer会启动窗口管理服务WindowManagerService,在WindowManagerService中会起动输入管理器InputManager来负责监控键盘消息。
-InputManager负责从硬件接受输入事件，并将事件分发给当前激活的窗口处理，而InputManager与Window之间的通信是通过ViewRootImpl类实现的。
+驱动采集源信息到WMS的过程参考 [InputManagerService](https://github.com/zhpanvip/AndroidNote/wiki/InputManagerService)
 
-ActivityThread负责启动Activity，在performaLaunchActivity流程中，ActivityThread会为Activity创建PhoneWindow和DocerView，然后在handleResumeActivity()中会将PhoneWindow和InputManagerService建立起链接，保证UI可见时能够对输入事件进行正确的分发。
-
-当InputManager监控到硬件层的输入事件时，会通知ViewRootImpl对事件进行底层分发。
+#### 2.ViewRootImpl中对事件的处理
 
 在最新的 Android 系统中，事件是由InputStage来分别处理，它们都有一个回调接口 onProcess 函数，这些都声明在 ViewRootImpl 内部类里面，并且在 setView 里面进行注册，比如有 ViewPreImeInputStage 用于分发 KeyEvent.
 ```
@@ -107,7 +103,7 @@ Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView�
 
 不难看出，事件的传递过程是一个典型的责任链模式。
 
-### 2.事件在ViewGroup中的分发与处理流程
+### 3.事件在ViewGroup中的分发与处理流程
 
 #### （1)事件分发涉及到的三个方法
 
