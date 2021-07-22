@@ -92,7 +92,7 @@ Zygote 进程主要做了以下几件事：
 
 ## SystemServer 
 
-SystemServer 进程主要用于创建系统服务，比如 AMS、WMS、PMS 等都是由它来创建的。
+SystemServer 进程主要用于创建系统服务，比如 IMS、AMS、WMS、PMS 等都是由它来创建的。
 
 SystemServer 进程被创建后，主要做了以下工作：
 
