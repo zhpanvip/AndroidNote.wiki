@@ -202,4 +202,4 @@ public int addWindow(Session session, IWindow client, int seq,
 
 
 
-[Android窗口管理分析（1）：View如何绘制到屏幕上的主观理解](
+[Android窗口管理分析（1）：View如何绘制到屏幕上的主观理解](https://www.jianshu.com/p/e4b19fc36a0e)
