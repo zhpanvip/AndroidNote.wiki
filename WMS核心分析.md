@@ -201,7 +201,8 @@ public int addWindow(Session session, IWindow client, int seq,
 至此，APP向WMS添加窗口的流程就结束了。但是WMS还要向SurfaceFlinger申请Surface才算真正完成窗口的添加。
 
 
-[SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
+关于Surface的申请过程移步：[SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
+
 
 
 [Android窗口管理分析（1）：View如何绘制到屏幕上的主观理解](https://www.jianshu.com/p/e4b19fc36a0e)
