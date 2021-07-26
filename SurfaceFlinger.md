@@ -37,7 +37,7 @@ Client，SurfaceFlinger这两个Binder服务运行在SurfaceFlinger进程. Surfa
 
 
 
-## SurfaceFlinger与View绘制
+## SurfaceFlinger与Surface
 
 在ViewRootImpl的scheduleTraversals方法中使用Handler发送了一个同步屏障，这个同步屏障作用是阻塞普通的同步消息的执行，在同步屏障撤销之前Handler只会执行异步消息。
 
