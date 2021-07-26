@@ -120,3 +120,6 @@ get方法就是从ThreadLocal中取值，它的源码如下：
 
 ThreadLocal的示意图如下：
 ![](https://gitee.com/zhpanvip/images/raw/master/project/article/thread/threadlocal.png)
+
+
+[Java并发系列番外篇：ThreadLocal原理其实很简单](https://juejin.cn/post/6986301941269659656)
