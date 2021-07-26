@@ -1,4 +1,4 @@
-
+需要先了解[WMS与Window的添加过程](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
 
 WMS在添加窗口后需要向SurfaceFlinger申请Surface。首先WMS需要先获得SurfaceFlinger的代理。在WindowState对象创建后利用win.attach()为APP申请建立SurfaceFlinger的链接。
 
