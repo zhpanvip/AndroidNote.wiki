@@ -1,63 +1,8 @@
+事件在传递到DecorView之前的流程，请参考[ViewRootImpl与事件分发](https://github.com/zhpanvip/AndroidNote/wiki/ViewRootImpl#%E4%B8%89viewrootimpl%E4%B8%8E%E4%BA%8B%E4%BB%B6%E5%88%86%E5%8F%91)
+
 ## 事件分发流程
 
-### 1.事件从驱动到Framework的流程
-
-
-驱动采集源信息到WMS的过程参考 [InputManagerService](https://github.com/zhpanvip/AndroidNote/wiki/InputManagerService)
-
-### 2.ViewRootImpl中对事件的处理
-
-在最新的 Android 系统中，事件是由InputStage来分别处理，它们都有一个回调接口 onProcess 函数，这些都声明在 ViewRootImpl 内部类里面，并且在 setView 里面进行注册，比如有 ViewPreImeInputStage 用于分发 KeyEvent.
-```
-public void setView(View view, WindowManager.LayoutParams attrs, View panelParentView) {
-        synchronized (this) {
-            if (mView == null) {
-                // ...
-                InputStage viewPostImeStage = new ViewPostImeInputStage(mSyntheticInputStage);
-                InputStage nativePostImeStage = new NativePostImeInputStage(viewPostImeStage,
-                        "aq:native-post-ime:" + counterSuffix);
-                InputStage earlyPostImeStage = new EarlyPostImeInputStage(nativePostImeStage);
-                InputStage imeStage = new ImeInputStage(earlyPostImeStage,
-                        "aq:ime:" + counterSuffix);
-                InputStage viewPreImeStage = new ViewPreImeInputStage(imeStage);
-                InputStage nativePreImeStage = new NativePreImeInputStage(viewPreImeStage,
-                        "aq:native-pre-ime:" + counterSuffix);
-          }
-     }
-}
-```
-
-
-这里我们重点关注与 MotionEvent 事件分发相关的 ViewPostImeInputStage。在它的 onProcess 函数中，如果判断事件类型是 SOURCE_CLASS_POINTER，即触摸屏的 MotionEvent 事件，就会调用 mView 的 dispatchPointerEvent 方法处理。
-
-UI层级的事件分发 作为 完整事件分发流程的一部分，发生在ViewPostImeInputStage.processPointerEvent
-
-```java
-// ViewRootImpl
-final class ViewPostImeInputStage extends InputStage {
-
-   @Override
-   protected int onProcess(QueuedInputEvent q) {
-       if (q.mEvent instanceof KeyEvent) {
-           return processKeyEvent(q);
-       } else {
-           final int source = q.mEvent.getSource();
-           if ((source & InputDevice.SOURCE_CLASS_POINTER) != 0) {
-               return processPointerEvent(q);
-           } 
-       }
-   }
-
-  private int processPointerEvent(QueuedInputEvent q) {
-    // 让顶层的View开始事件分发
-    final MotionEvent event = (MotionEvent)q.mEvent;
-    boolean handled = mView.dispatchPointerEvent(event);
-    //...
-  }
-}
-
-```
-View的dispatchPointerEvent中会调用dispatchTouchEvent，而在DecorView中重写了dispatchTouchEvent方法，代码如下：
+ViewRootImpl在接收到输入事件后最终会调用DecorView的dispatchPointerEvent，由于DecorView没有重写dispatchPointerEvent，所以调用的是View的dispatchPointerEvent，而View的dispatchPointerEvent又中会调用dispatchTouchEvent，这个方法在DecorView中被重写了，代码如下：
 
 ```
 // DecorView
