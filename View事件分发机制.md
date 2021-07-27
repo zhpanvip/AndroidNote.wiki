@@ -50,9 +50,7 @@ Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView�
 
 不难看出，事件的传递过程是一个典型的责任链模式。
 
-### 3.事件在ViewGroup中的分发与处理流程
-
-#### （1)事件分发涉及到的三个方法
+### 2.事件分发涉及到的三个方法
 
 - **dispatchTouchEvent**
 事件从Activity经Window，最终会调用到DecorView(即ViewGroup）的dispatchTouchEvent。这个方法的作用是进行事件分发，只要事件能到达ViewGroup那么dispatchTouchEvent方法必定会被调用。dispatchTouchEvent方法返回一个boolean值，代表事件是否被消费。
@@ -82,7 +80,7 @@ public boolean dispatchTouchEvent(MotionEvent event) {
 通过上边的伪代码想要完整的了解事件分发是不现实的。想要完整的理解事件分发就必须深入到View跟ViewGroup内部一探究竟。
 
 
-#### (2)View中对事件的处理
+### 3.View中对事件的处理
 
 View中dispatchTouchEvent方法实现逻辑比较简单，简化后代码如下：
 
@@ -142,7 +140,7 @@ public boolean performClick() {
 }
 ```
 
-#### (3)ViewGroup中对事件的分发与处理
+### 4.ViewGroup中对事件的分发与处理
 
 首先由于ViewGroup是继承View的，那么它的dispatchTouchEvent有两条路可以走，
 
@@ -287,10 +285,6 @@ private boolean dispatchTransformedTouchEvent(MotionEvent event, boolean cancel,
 }
 
 ```
-
-
-
-
 
 
 ## 事件分发常见面试题
