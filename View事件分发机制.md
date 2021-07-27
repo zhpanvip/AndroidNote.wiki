@@ -165,8 +165,8 @@ public boolean dispatchTouchEvent(MotionEvent ev) {
             // 重置是否允许该ViewGroup拦截事件的标记，意味着disallowIntercept对DOWN事件无效
             resetTouchState();
         }
-				// （1）如果是DOWN事件，条件一定成立，先询问自身是否要拦截事件
-				// （2）mFirstTouchTarget不为null，说明有子View消费事件
+	// （1）如果是DOWN事件，条件一定成立，先询问自身是否要拦截事件
+	// （2）mFirstTouchTarget不为null，说明有子View消费事件
         if (actionMasked == MotionEvent.ACTION_DOWN|| mFirstTouchTarget != null) {
                // 是有有子View禁止当前ViewGroup拦截事件
                 final boolean disallowIntercept = (mGroupFlags & FLAG_DISALLOW_INTERCEPT) != 0;              
