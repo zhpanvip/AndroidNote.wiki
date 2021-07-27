@@ -174,7 +174,7 @@ public boolean dispatchTouchEvent(MotionEvent ev) {
                     // 如果没有子View禁止当前ViewGroup拦截事件，则询问自身是否拦截事件
                     intercepted = onInterceptTouchEvent(ev);
                 } else {
-                		// 子View禁止了ViewGroup拦截事件，当前ViewGroup不拦截
+                    // 子View禁止了ViewGroup拦截事件，当前ViewGroup不拦截
                     intercepted = false;
                 }
         } else {
