@@ -172,8 +172,148 @@ private final class FrameDisplayEventReceiver extends DisplayEventReceiver
 }
 ```
 
-## Choreographer的执行
+ FrameDisplayEventReceiver在初始化的时候通过监听文件句柄在Vsync信号到来时回调onVsync，如下：
 
 
 
-https://androidperformance.com/2019/10/22/Android-Choreographer/
+```java
+// android/view/DisplayEventReceiver.java
+public DisplayEventReceiver(Looper looper, int vsyncSource) {
+    ......
+    mMessageQueue = looper.getQueue();
+    mReceiverPtr = nativeInit(new WeakReference<DisplayEventReceiver>(this), mMessageQueue,
+            vsyncSource);
+}
+```
+
+简单来说，FrameDisplayEventReceiver 的初始化过程中，通过 BitTube(本质是一个 socket pair)，来传递和请求 Vsync 事件，当 SurfaceFlinger 收到 Vsync 事件之后，通过 appEventThread 将这个事件通过 BitTube 传给 DisplayEventDispatcher ，DisplayEventDispatcher 通过 BitTube 的接收端监听到 Vsync 事件之后，回调 Choreographer.FrameDisplayEventReceiver.onVsync ，触发开始一帧的绘制.
+
+
+
+## Choreographer的doFrame
+
+
+
+Choreographer 处理绘制的逻辑核心在 Choreographer.doFrame 方法中，FrameDisplayEventReceiver.onVsync post 了自己，其 run 方法直接调用了 doFrame 开始一帧的逻辑处理。doFrame 函数主要做下面几件事：
+
+- 计算掉帧逻辑
+- 记录帧绘制信息
+- 执行 CALLBACK_INPUT、CALLBACK_ANIMATION、CALLBACK_INSETS_ANIMATION、CALLBACK_TRAVERSAL、CALLBACK_COMMIT
+
+### 计算掉帧逻辑
+
+```java
+void doFrame(long frameTimeNanos, int frame) {
+    final long startNanos;
+    synchronized (mLock) {
+        ... 
+          
+        long intendedFrameTimeNanos = frameTimeNanos;
+        startNanos = System.nanoTime();
+        final long jitterNanos = startNanos - frameTimeNanos;
+        if (jitterNanos >= mFrameIntervalNanos) {
+            final long skippedFrames = jitterNanos / mFrameIntervalNanos;
+            if (skippedFrames >= SKIPPED_FRAME_WARNING_LIMIT) {
+                Log.i(TAG, "Skipped " + skippedFrames + " frames!  "
+                        + "The application may be doing too much work on its main thread.");
+            }
+            ...
+        }
+
+       ...
+}
+```
+
+Vsync 信号到来的时候会标记一个 start_time ，执行 doFrame 的时候标记一个 end_time ，这两个时间差就是 Vsync 处理时延，也就是掉帧。
+
+
+
+### 记录帧绘制信息
+
+Choreographer 中 FrameInfo 来负责记录帧的绘制信息，doFrame 执行的时候，会把每一个关键节点的绘制时间记录下来，我们使用 dumpsys gfxinfo 就可以看到。当然 Choreographer 只是记录了一部分，剩余的部分在 hwui 那边来记录。
+
+doFrame 函数记录从 Vsync time 到 markPerformTraversalsStart 的时间
+
+
+
+```java
+void doFrame(long frameTimeNanos, int frame) {
+    ...
+    mFrameInfo.setVsync(intendedFrameTimeNanos, frameTimeNanos);
+    // 处理 CALLBACK_INPUT Callbacks 
+    mFrameInfo.markInputHandlingStart();
+    // 处理 CALLBACK_ANIMATION Callbacks
+    mFrameInfo.markAnimationsStart();
+    // 处理 CALLBACK_INSETS_ANIMATION Callbacks
+    // 处理 CALLBACK_TRAVERSAL Callbacks
+    mFrameInfo.markPerformTraversalsStart();
+    // 处理 CALLBACK_COMMIT Callbacks
+    ...
+}
+```
+
+
+
+## 执行 Callbacks
+
+```java
+void doFrame(long frameTimeNanos, int frame) {
+    ...
+    // 处理 CALLBACK_INPUT Callbacks 
+    doCallbacks(Choreographer.CALLBACK_INPUT, frameTimeNanos);
+    // 处理 CALLBACK_ANIMATION Callbacks
+    doCallbacks(Choreographer.CALLBACK_ANIMATION, frameTimeNanos);
+    // 处理 CALLBACK_INSETS_ANIMATION Callbacks
+    doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameTimeNanos);
+    // 处理 CALLBACK_TRAVERSAL Callbacks
+    doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameTimeNanos);
+    // 处理 CALLBACK_COMMIT Callbacks
+    doCallbacks(Choreographer.CALLBACK_COMMIT, frameTimeNanos);
+    ...
+}
+```
+
+
+
+**Input 回调调用栈**一般是执行 ViewRootImpl.ConsumeBatchedInputRunnable
+
+```java
+// android/view/ViewRootImpl.java
+final class ConsumeBatchedInputRunnable implements Runnable {
+    @Override
+    public void run() {
+        doConsumeBatchedInput(mChoreographer.getFrameTimeNanos());
+    }
+}
+void doConsumeBatchedInput(long frameTimeNanos) {
+    if (mConsumeBatchedInputScheduled) {
+        mConsumeBatchedInputScheduled = false;
+        if (mInputEventReceiver != null) {
+            if (mInputEventReceiver.consumeBatchedInputEvents(frameTimeNanos)
+                    && frameTimeNanos != -1) {
+                scheduleConsumeBatchedInput();
+            }
+        }
+        doProcessInputEvents();
+    }
+}
+```
+
+Input 时间经过处理，最终会传给 DecorView 的 dispatchTouchEvent，这就到了我们熟悉的 Input 事件分发.
+
+**Traversal 调用栈** 
+
+```java
+// android/view/ViewRootImpl.java
+void scheduleTraversals() {
+    if (!mTraversalScheduled) {
+        mTraversalScheduled = true;
+        
+        mTraversalBarrier = mHandler.getLooper().getQueue().postSyncBarrier();
+        mChoreographer.postCallback(
+                Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
+    }
+}
+```
+
+执行ViewRootImpl的scheduleTraversals开启测量绘制流程。
