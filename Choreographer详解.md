@@ -317,3 +317,5 @@ void scheduleTraversals() {
 ```
 
 执行ViewRootImpl的scheduleTraversals开启测量绘制流程。
+
+https://androidperformance.com/2019/10/22/Android-Choreographer/#Choreographer-%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96
