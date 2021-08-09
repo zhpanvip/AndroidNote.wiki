@@ -86,5 +86,5 @@ Android 是基于 Linux 内核构建的，Linux 已经提供了很多进程间�
 
 
 [Binder 系列口水话
-](https://github.com/Omooo/Android-Notes/blame/master/blogs/Android/%E5%8F%A3%E6%B0%B4%E8%AF%9D/Binder.md)
+](https://github.com/Omooo/Android-Notes/blob/master/blogs/Android/%E5%8F%A3%E6%B0%B4%E8%AF%9D/Binder.md)
 
