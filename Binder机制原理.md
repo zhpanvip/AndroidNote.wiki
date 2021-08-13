@@ -5,6 +5,8 @@
 3. Binder 对象跨进程传递的原理是怎么样的？
 4. 说一说 Binder 的 oneway 机制
 5. Framework 中其他的 IPC 通信方式 
+6. mmap实现原理
+7. Binder相比其他进程间通信的优缺点
 
 #### 谈谈你对 Binder 的理解？
 
