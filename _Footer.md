@@ -3,7 +3,7 @@
 ![公众号:玩转安卓Dev](https://gitee.com/zhpanvip/images/raw/master/project/group/wechat_dyh.png)
 
 
-## 作者的其他开源库，欢迎关注
+## 开源库推荐
 
 ### 最好用的轮播图库：[BannerViewPager](https://github.com/zhpanvip/BannerViewPager)
 
