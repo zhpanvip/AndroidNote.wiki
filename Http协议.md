@@ -135,7 +135,9 @@ Content-Type: multipart/form-data; boundary=something
 
 - multipart/form-data ： 需要在表单中进行文件上传时，就需要使用该格式
 
-## 
+
+
+https://www.runoob.com/http/http-tutorial.html
 
 
 
