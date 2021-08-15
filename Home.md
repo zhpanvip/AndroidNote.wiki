@@ -1,4 +1,6 @@
+## 推荐关注公众号，建立自己的Android知识体系。
 
+<img src="https://gitee.com/zhpanvip/images/raw/master/project/group/wechat_dyh.png" height="150" />
 
 ## Java基础
 
