@@ -1,6 +1,3 @@
-## 公众号
-
-![公众号:玩转安卓Dev](https://gitee.com/zhpanvip/images/raw/master/project/group/wechat_dyh.png)
 
 
 ## 开源库推荐
