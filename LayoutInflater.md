@@ -639,4 +639,8 @@ protected AppCompatImageView createImageView(Context context, AttributeSet attrs
 
 
 
-参考：https://www.jianshu.com/p/36f6b83fd6de
+参考：
+
+https://www.jianshu.com/p/36f6b83fd6de
+
+https://juejin.cn/post/6844903697353277447
