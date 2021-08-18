@@ -1,99 +1,229 @@
+SharedPreferences是Android中轻量级的数据存储方式，适用于保存简单的数据类型。其内部是以xml结构保存在/data/data/{包名}/shared_prefs文件夹下的。数据以键值对的形式保存，如下：
+
+```xml
+<map>
+    <float name="isFloat" value="1.5" />
+    <string name="isString">Android</string>
+    <int name="isInt" value="1" />
+    <long name="isLong" value="1000" />
+    <boolean name="isBoolean" value="true" />
+    <set name="isStringSet">
+        <string>element 1</string>
+        <string>element 2</string>
+        <string>element 3</string>
+    </set>
+</map>
+```
+
+
+
 ### 1.简单使用
 
-```
-SharedPreferences sp = Context.getSharedPreferences(String fileName, int mode)
+```java
+// 通过Context获取SharedPreferencesImpl实例
+SharedPreferences sp = Context.getSharedPreferences("my_sp", Context.MODE_PRIVATE);
+// 通过SP获取EditorImpl实例
 SharedPreferences.Editor edit = sp.edit();
-edit.putString("Value","test");
+// 存入key为value，值为text的数据。
+edit.putString("value","test");
+// 提交
 edit.apply(); // 或者edit.commit();
-
-sp.getString("Value","");
+// 从SP中读取value对应的值
+sp.getString("value","");
 ```
 
-### 2.初始化与加载
 
-getSharedPreferences方法是在ContextImpl中实现的，源码如下：
+
+### 2.获取SharedPreferences
+
+通过ContextImpl的getSharedPreferences获取
 
 ```java
-// ContextImpl 
+// 缓存了name到文件的映射
+private ArrayMap<String, File> mSharedPrefsPaths;
+@Override
 public SharedPreferences getSharedPreferences(String name, int mode) {
-        // ...
-    
-        File file;
-        synchronized (ContextImpl.class) {
-            if (mSharedPrefsPaths == null) {
-                mSharedPrefsPaths = new ArrayMap<>();
-            }
-            file = mSharedPrefsPaths.get(name);
-            if (file == null) {
-                file = getSharedPreferencesPath(name);
-                mSharedPrefsPaths.put(name, file);
-            }
+		// 查找name对应的SP文件
+    File file;
+    synchronized (ContextImpl.class) {
+        if (mSharedPrefsPaths == null) {
+            mSharedPrefsPaths = new ArrayMap<>();
         }
-        return getSharedPreferences(file, mode);
+        // 根据name从缓存中取出SP文件
+        file = mSharedPrefsPaths.get(name);
+        if (file == null) {
+            // 没有在缓存中则根据name创建xml文件
+            file = getSharedPreferencesPath(name);
+            // 保存name与创建的文件
+            mSharedPrefsPaths.put(name, file);
+        }
     }
+  	// 真正获取SP
+    return getSharedPreferences(file, mode);
+}
 
-    @Override
-    public SharedPreferences getSharedPreferences(File file, int mode) {
-        SharedPreferencesImpl sp;
-        synchronized (ContextImpl.class) {
-            final ArrayMap<File, SharedPreferencesImpl> cache = getSharedPreferencesCacheLocked();
-            sp = cache.get(file);
-            if (sp == null) {
-                checkMode(mode);
-                if (getApplicationInfo().targetSdkVersion >= android.os.Build.VERSION_CODES.O) {
-                    if (isCredentialProtectedStorage()
-                            && !getSystemService(UserManager.class)
-                                    .isUserUnlockingOrUnlocked(UserHandle.myUserId())) {
-                        throw new IllegalStateException("SharedPreferences in credential encrypted "
-                                + "storage are not available until after user is unlocked");
-                    }
-                }
-                sp = new SharedPreferencesImpl(file, mode);
-                cache.put(file, sp);
-                return sp;
-            }
-        }
-        if ((mode & Context.MODE_MULTI_PROCESS) != 0 ||
-            getApplicationInfo().targetSdkVersion < android.os.Build.VERSION_CODES.HONEYCOMB) {
-            // If somebody else (some other process) changed the prefs
-            // file behind our back, we reload it.  This has been the
-            // historical (if undocumented) behavior.
-            sp.startReloadIfChangedUnexpectedly();
-        }
-        return sp;
-    }
-
-
-    private ArrayMap<File, SharedPreferencesImpl> getSharedPreferencesCacheLocked() {
-        if (sSharedPrefsCache == null) {
-            sSharedPrefsCache = new ArrayMap<>();
-        }
-
-        final String packageName = getPackageName();
-        ArrayMap<File, SharedPreferencesImpl> packagePrefs = sSharedPrefsCache.get(packageName);
-        if (packagePrefs == null) {
-            packagePrefs = new ArrayMap<>();
-            sSharedPrefsCache.put(packageName, packagePrefs);
-        }
-
-        return packagePrefs;
-    }
-
+// 调用makeFilename创建xml文件：
+@Override
+public File getSharedPreferencesPath(String name) {
+    return makeFilename(getPreferencesDir(), name + ".xml");
+}
 ```
 
 
 
-- 找到对应name的文件。
-- 加载对应文件到内存中SharedPreference。
-- 一个xml文件对应一个ShredPreferences**单例**。
+```java 
+// xml 与 SharedPreferencesImpl的缓存，注意这里static修饰的
+private static ArrayMap<String, ArrayMap<File, SharedPreferencesImpl>> sSharedPrefsCache;
 
-sSharedPrefsCache存储的是File和SharedPreferencesImpl键值对，当对应File的SharedPreferencesImpl加载之后就会一支存储于sSharedPrefsCache中。类似的mSharedPrefsPaths存储的是name和File的对应关系。
+@Override
+public SharedPreferences getSharedPreferences(File file, int mode) {
+    SharedPreferencesImpl sp;
+    synchronized (ContextImpl.class) {
+        // 获取缓存集合ArrayMap
+        final ArrayMap<File, SharedPreferencesImpl> cache = getSharedPreferencesCacheLocked();
+        // 从缓存中读取SP
+        sp = cache.get(file);
+        if (sp == null) {
+						// ...
+          	// 实例化SP
+            sp = new SharedPreferencesImpl(file, mode);
+            // 放入缓存
+            cache.put(file, sp);
+            return sp;
+        }
+    }
+		// ...
+    return sp;
+}
+```
 
-当通过name最终找到对应的File之后，就会实例化一个SharedPreferencesImpl对象。在SharedPreferences构造方法中开启一个子线程加载磁盘中的xml文件。
+可以看到ContextImpl的getSharedPreferences最终获取到的是SharedPreferencesImpl实例对象。SharedPreferencesImpl的构造方法如下：
+
+```java
+SharedPreferencesImpl(File file, int mode) {
+    mFile = file;
+    // 创建备份文件
+    mBackupFile = makeBackupFile(file);
+    mMode = mode;
+    mLoaded = false;
+    mMap = null;
+    mThrowable = null;
+    // 开启从磁盘加载
+    startLoadFromDisk();
+}
+```
 
 
 
-SP持久化的本质是在本地磁盘记录了一个xml文件，这个文件所在的文件夹shared_prefs
+```java
+@UnsupportedAppUsage
+private void startLoadFromDisk() {
+    synchronized (mLock) {
+        mLoaded = false;
+    }
+    // 开启子线程从磁盘加载数据
+    new Thread("SharedPreferencesImpl-load") {
+        public void run() {
+            loadFromDisk();
+        }
+    }.start();
+}
+```
+
+
+
+```java
+private void loadFromDisk() {
+    // ...
+
+    Map<String, Object> map = null;
+    StructStat stat = null;
+    Throwable thrown = null;
+    try {
+        stat = Os.stat(mFile.getPath());
+        if (mFile.canRead()) {
+            BufferedInputStream str = null;
+            try {
+                // 读取xml文件流
+                str = new BufferedInputStream(
+                        new FileInputStream(mFile), 16 * 1024);
+                // 将xml文件解析成map集合
+                map = (Map<String, Object>) XmlUtils.readMapXml(str);
+            } catch (Exception e) {
+                Log.w(TAG, "Cannot read " + mFile.getAbsolutePath(), e);
+            } finally {
+                IoUtils.closeQuietly(str);
+            }
+        }
+    }  catch (Throwable t) {
+        thrown = t;
+    }
+
+    synchronized (mLock) {
+        mLoaded = true;
+        mThrowable = thrown;
+        try {
+            if (thrown == null) {
+                if (map != null) {
+                    // 赋值给mMap
+                    mMap = map;
+                    mStatTimestamp = stat.st_mtim;
+                    mStatSize = stat.st_size;
+                } else {
+                    mMap = new HashMap<>();
+                }
+            }
+            // In case of a thrown exception, we retain the old map. That allows
+            // any open editors to commit and store updates.
+        } catch (Throwable t) {
+            mThrowable = t;
+        } finally {
+            mLock.notifyAll();
+        }
+    }
+}
+```
+
+SharedPreferencesImpl的构造方法中会从磁盘上读取xml文件，并将该文件解析成一个Map集合，并赋值mMap这个成员变量。
+
+
+
+接着调用了SharedPreferencesImpl的edit:
+
+```java
+// SharedPreferencesImpl
+@Override
+public Editor edit() {
+		
+    synchronized (mLock) {
+        awaitLoadedLocked();
+    }
+
+    return new EditorImpl();
+}
+```
+
+在synchronized中调用awaitLoadedLocked方法，注意这里synchronized的加锁对象是mLock：
+
+
+
+```java
+@GuardedBy("mLock")
+private void awaitLoadedLocked() {
+    if (!mLoaded) {
+        BlockGuard.getThreadPolicy().onReadFromDisk();
+    }
+    while (!mLoaded) {
+        try {
+            mLock.wait();
+        } catch (InterruptedException unused) {
+        }
+    }
+    if (mThrowable != null) {
+        throw new IllegalStateException(mThrowable);
+    }
+}
+```
 
 
 
@@ -137,7 +267,7 @@ private void awaitLoadedLocked() {
 
 调用sharedPreferences.edit()返回一个EditorImpl对象，操作数据之后调用apply()或者commit()。
 
-#### 4.1commit流程
+#### 1.commit流程
 
 ```java
 // SharedPreferencesImpl
@@ -210,7 +340,7 @@ private void enqueueDiskWrite(final MemoryCommitResult mcr,
 所以，**commit提交之后会有返回结果，同步堵塞直到有返回结果**。
 
 
-#### 4.1 apply()流程
+#### 2. apply()流程
 
 
 
