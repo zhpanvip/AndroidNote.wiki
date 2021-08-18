@@ -471,7 +471,7 @@ commit()和apply()方法其实都是Block主线程。commit()只要在主线程�
 
 
 
-
+https://www.jianshu.com/p/40e42da910e2
 
 
 https://juejin.cn/post/6844904022063710221
