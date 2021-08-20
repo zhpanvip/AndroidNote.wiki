@@ -44,7 +44,7 @@ public <T> T create(final Class<T> service) {
 ```
 
 ```java
-// HttpServiceMethod$CallAdapter
+// HttpServiceMethod$CallAdapted
 @Override
     protected ReturnT adapt(Call<ResponseT> call, Object[] args) {
       // 调用CallAdapter的adapt方法，比如{@link RxJava2CallAdapter#adapt}
