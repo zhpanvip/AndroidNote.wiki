@@ -187,7 +187,7 @@
 
 - [排序算法](https://github.com/zhpanvip/AndroidNote/wiki/%E6%8E%92%E5%BA%8F%E7%AE%97%E6%B3%95)
 - [查找算法]()
-- [链表相关]()
+- [链表相关](https://github.com/zhpanvip/AndroidNote/wiki/%E9%93%BE%E8%A1%A8%E7%9B%B8%E5%85%B3%E7%AE%97%E6%B3%95)
 - [数组相关]()
 - [二叉树]()
 - [字符串]()
