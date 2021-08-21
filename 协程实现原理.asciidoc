@@ -26,7 +26,7 @@
 
 协程内部挂起函数的调用处被称为挂起点，挂起点如果出现异步调用就会挂起当前协程，知道对应的continuation的resume函数被调用才会恢复执行。
 
-![](https://p3-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/60453cfebece44779b6581aefef14284~tplv-k3u1fbpfcp-watermark.awebp)
+![suspend](https://user-images.githubusercontent.com/19853475/130308694-b38c5251-4b02-4378-ab66-51c0db769812.gif)
 
 ### 5.suspend原理
 
@@ -67,7 +67,7 @@ public interface Continuation<in T> {
 
 动画演示挂起函数CPS转换过程：
 
-![](https://p3-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/7d8acc3656434f7da8fb9b6699c2f7ff~tplv-k3u1fbpfcp-watermark.awebp)
+![cps](https://user-images.githubusercontent.com/19853475/130308691-dabf10f6-2314-4292-b890-bb6a1d34dff9.gif)
 
 1. 增加了`Continuation`类型的参数
 2. 返回类型从`String`转变成了`Any`
@@ -75,7 +75,7 @@ public interface Continuation<in T> {
 `CPS` 转换，其实就是将原本的`同步挂起函数`转换成`CallBack` 异步代码的过程。
 这个转换是编译器在背后做的，我们对此无感知。
 
-![](https://p9-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/de2b6b97c0284becbc6d329cbd66e4ab~tplv-k3u1fbpfcp-watermark.awebp)
+![continuation](https://user-images.githubusercontent.com/19853475/130308689-b05c677f-cdbd-4cee-b369-a20c17de592d.gif)
 
 
 
