@@ -10,7 +10,7 @@
 7. 等到Vsync到来时会通过FrameDisplayEventReceiver调用onVsync，并且会发送出来一个异步Message。
 8. MessageQueue的next方法会被同步屏障阻塞，优先执行异步消息，因此这里拿到异步消息后就会执行FrameDisplayEventReceiver的run方法，进而调用doFrame开始一帧的绘制工作。
 9. doFrame方法中会做很多事情，比如计算掉帧的相关逻辑、记录帧绘制信息、执行Callback
-10. doFrame中会执行很多Callback，例如CALLBACK_ANIMATION、CALLBACK_TRAVERSAL、CALLBACK_INPUT。CALLBACK_TRAVERSAL回调调用栈会执行scheduleTraversals方法即View真正的绘制的开始。
+10. doFrame中会执行很多Callback，例如CALLBACK_ANIMATION、CALLBACK_TRAVERSAL、CALLBACK_INPUT。CALLBACK_TRAVERSAL回调调用栈会执行scheduleTraversals方法开始View的绘制，CALLBACK_INPUT调用栈会执行ViewRootImpl.ConsumeBatchedInputRunnable开启事件的分发流程。
 
 ### View的绘制流程口水话
 
