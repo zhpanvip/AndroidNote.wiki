@@ -1,5 +1,5 @@
 
-## Choreographer概述
+## 一、Choreographer概述
 
 1. 在ActivityThread的performLaunchActivity方法中初始化Activity时，会在Activity的attach方法中实例化PhoneWindow，并且将PhoneWindow添加到WindowManager中。
 2. 在ActivityThread的performResumeActivity中，会通过WindowManager的addView方法把DecorView添加到Window，并且实例化一个ViewRootImpl。并且通过ViewRootImpl的addView方法将DecorView添加到ViewRootImpl中。
