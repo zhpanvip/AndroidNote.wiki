@@ -1,18 +1,25 @@
-
-## 口水话汇总
-### Framework层的执行流程口水话
-1. 在ActivityThread的performLaunchActivity方法中初始化Activity时，会在Activity的attach方法中实例化PhoneWindow，并且将PhoneWindow添加到WindowManager中。
-2. 在ActivityThread的performResumeActivity中，会通过WindowManager的addView方法把DecorView添加到Window，并且实例化一个ViewRootImpl。并且通过ViewRootImpl的addView方法将DecorView添加到ViewRootImpl中。
-3. setContentView 会将布局文件添加到DecorView中。
-4. 在ViewRootImpl的setView方法中会调用requestLayout，并且通过WindowSession的addToDisplay与WMS交互。
-5. requestLayout中会检查线程是否是UI线程，然后调用scheduleTraversals向Choreographer发送Runnable。
-6. scheduleTraversals会首先通过MessageQueue的postSyncBarrier发送一个同步屏障消息，然后通过Choreographer.postCallback发送一个Runnable等待Vsync信号的到来。
-7. 等到Vsync到来时会通过FrameDisplayEventReceiver调用onVsync，并且会发送出来一个异步Message。
-8. MessageQueue的next方法会被同步屏障阻塞，优先执行异步消息，因此这里拿到异步消息后就会执行FrameDisplayEventReceiver的run方法，进而调用doFrame开始一帧的绘制工作。
-9. doFrame方法中会做很多事情，比如计算掉帧的相关逻辑、记录帧绘制信息、执行Callback
-10. doFrame中会执行很多Callback，例如CALLBACK_ANIMATION、CALLBACK_TRAVERSAL、CALLBACK_INPUT。CALLBACK_TRAVERSAL回调调用栈会执行scheduleTraversals方法开始View的绘制，CALLBACK_INPUT调用栈会执行ViewRootImpl.ConsumeBatchedInputRunnable开启事件的分发流程。
+[Choreographer汇总](https://github.com/zhpanvip/AndroidNote/wiki/Choreographer%E8%AF%A6%E8%A7%A3)
 
 ### View的绘制流程口水话
+
+1. TraversalRunnable的run方法调用doTraversal方法开启View的绘制流程
+2. doTraversal方法中首先会根据mTraversalScheduled的标记判断是否需要执行绘制，接着移除同步屏障，调用performTraversals开始绘制。
+3. performTraversals中会根据Window的LayoutParams计算DecorView的MeasureSpec，然后分别执行performMeasure、performLayout、performDraw。
+4. View的测量可分为View的测量和ViewGroup的测量，View的测量流程：
+   - 调用View的measure方法执行公用的测量，然后执行onMeasure
+   - onMeasure中会通过getDefaultSize确定并设置View自身的大小
+   - getDefaultSize确定View的大小是根据父View传来的MeasureSpec参数确定的
+5. ViewGroup除了测量本身大小，还会通过measureChildren遍历子View，并通过measureChild测量子View的大小：
+   - measureChild中拿到子View的LayoutParams并计算子View的MeasureSpec然后调用child.measure方法
+   - ViewGroup是一个抽象类，没有重写onMeasure方法，具体的测量逻辑是在其子View中根据子View的特性进行测量的
+6. 当View的大小确定后，会调用performaLayout开始View的布局流程:
+   - layout方法中通过setFrame来确定View的四个顶点，即确定View在父View中的位置，并得到一个boolean值表示是否需要重新布局
+   - 如果需要重新布局则调用onLayout开始布局，onLayout方法的作用是父View确定子View的位置。View和ViewGroup中都没有onLayout的具体实现。需要子View根据自身特性进行布局。
+7. 经过测量和布局流程后会确定View的大小及位置，接着调用performDraw->DecorView.draw开始View的绘制过程。
+   - drawBackground绘制背景
+   - onDraw 绘制自己
+   - dispatchDraw 绘制child
+   - onDrawScrollBars 绘制装饰
 
 
 ## 一 View的绘制流程概述
