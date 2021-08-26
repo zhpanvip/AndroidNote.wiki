@@ -1,6 +1,6 @@
 [Choreographer汇总](https://github.com/zhpanvip/AndroidNote/wiki/Choreographer%E8%AF%A6%E8%A7%A3)
 
-### View的绘制流程口水话
+### View的绘制流程概述
 
 1. TraversalRunnable的run方法调用doTraversal方法开启View的绘制流程
 2. doTraversal方法中首先会根据mTraversalScheduled的标记判断是否需要执行绘制，接着移除同步屏障，调用performTraversals开始绘制。
@@ -22,7 +22,7 @@
    - onDrawScrollBars 绘制装饰
 
 
-## 一 View的绘制流程概述
+## 一 View的绘制流程详细过程
 
 ### 1.Framework层与绘制流程相关的知识点
 
