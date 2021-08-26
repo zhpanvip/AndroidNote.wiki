@@ -1,3 +1,20 @@
+
+## 口水话汇总
+### Framework层的执行流程口水话
+1. 在ActivityThread的performLaunchActivity方法中初始化Activity时，会在Activity的attach方法中实例化PhoneWindow，并且将PhoneWindow添加到WindowManager中。
+2. 在ActivityThread的performResumeActivity中，会通过WindowManager的addView方法把DecorView添加到Window，并且实例化一个ViewRootImpl。并且通过ViewRootImpl的addView方法将DecorView添加到ViewRootImpl中。
+3. setContentView 会将布局文件添加到DecorView中。
+4. 在ViewRootImpl的setView方法中会调用requestLayout，并且通过WindowSession的addToDisplay与WMS交互。
+5. requestLayout中会检查线程是否是UI线程，然后调用scheduleTraversals向Choreographer发送Runnable。
+6. scheduleTraversals会首先通过MessageQueue的postSyncBarrier发送一个同步屏障消息，然后通过Choreographer.postCallback发送一个Runnable等待Vsync信号的到来。
+7. 等到Vsync到来时会通过FrameDisplayEventReceiver调用onVsync，并且会发送出来一个异步Message。
+8. MessageQueue的next方法会被同步屏障阻塞，优先执行异步消息，因此这里拿到异步消息后就会执行FrameDisplayEventReceiver的run方法，进而调用doFrame开始一帧的绘制工作。
+9. doFrame方法中会做很多事情，比如计算掉帧的相关逻辑、记录帧绘制信息、执行Callback
+10. doFrame中会执行很多Callback，例如CALLBACK_ANIMATION、CALLBACK_TRAVERSAL、CALLBACK_INPUT。CALLBACK_TRAVERSAL回调调用栈会执行scheduleTraversals方法即View真正的绘制的开始。
+
+### View的绘制流程口水话
+
+
 ## 一 View的绘制流程概述
 
 ### 1.Framework层与绘制流程相关的知识点
