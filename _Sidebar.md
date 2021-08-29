@@ -75,6 +75,7 @@
 ### Android基础知识
 
 - [Android基础知识汇总](https://github.com/zhpanvip/AndroidNote/wiki/Android%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%B1%87%E6%80%BB)
+- [MVC、MVP与MVVM](https://github.com/zhpanvip/AndroidNote/wiki/MVC%E3%80%81MVP%E4%B8%8EMVVM)
 - [SparseArray实现原理](https://github.com/zhpanvip/AndroidNote/wiki/SparseArray%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [ArrayMap的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ArrayMap%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [SharedPreferences](https://github.com/zhpanvip/AndroidNote/wiki/SharedPreferences)
