@@ -80,6 +80,7 @@
 - [ArrayMap的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ArrayMap%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [SharedPreferences](https://github.com/zhpanvip/AndroidNote/wiki/SharedPreferences)
 - [Bitmap](https://github.com/zhpanvip/AndroidNote/wiki/Bitmap)
+- [Activity的启动模式](https://github.com/zhpanvip/AndroidNote/wiki/Activity%E7%9A%84%E5%90%AF%E5%8A%A8%E6%A8%A1%E5%BC%8F)
 - [Fragment核心原理](https://github.com/zhpanvip/AndroidNote/wiki/Fragment%E6%A0%B8%E5%BF%83%E5%8E%9F%E7%90%86)
 
 ### Android消息机制
