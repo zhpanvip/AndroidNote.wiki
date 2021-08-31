@@ -1,5 +1,4 @@
 
-
 ## Java基础
 
 ### Java面向对象与基础知识
@@ -75,10 +74,12 @@
 ### Android基础知识
 
 - [Android基础知识汇总](https://github.com/zhpanvip/AndroidNote/wiki/Android%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86%E6%B1%87%E6%80%BB)
+- [MVC、MVP与MVVM](https://github.com/zhpanvip/AndroidNote/wiki/MVC%E3%80%81MVP%E4%B8%8EMVVM)
 - [SparseArray实现原理](https://github.com/zhpanvip/AndroidNote/wiki/SparseArray%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [ArrayMap的实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ArrayMap%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [SharedPreferences](https://github.com/zhpanvip/AndroidNote/wiki/SharedPreferences)
 - [Bitmap](https://github.com/zhpanvip/AndroidNote/wiki/Bitmap)
+- [Activity的启动模式](https://github.com/zhpanvip/AndroidNote/wiki/Activity%E7%9A%84%E5%90%AF%E5%8A%A8%E6%A8%A1%E5%BC%8F)
 - [Fragment核心原理](https://github.com/zhpanvip/AndroidNote/wiki/Fragment%E6%A0%B8%E5%BF%83%E5%8E%9F%E7%90%86)
 
 ### Android消息机制
@@ -102,27 +103,16 @@
 ### Framework
 
 - [Binder与AIDL](https://github.com/zhpanvip/AndroidNote/wiki/Binder%E4%B8%8EAIDL)
-
 - [Binder实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Binder%E6%9C%BA%E5%88%B6%E5%8E%9F%E7%90%86)
-
 - [Android系统启动流程](https://github.com/zhpanvip/AndroidNote/wiki/Android%E7%B3%BB%E7%BB%9F%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
-
 - [InputManagerService](https://github.com/zhpanvip/AndroidNote/wiki/InputManagerService)
-
 - [WindowManagerService](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
-
 - [Choreographer详解](https://github.com/zhpanvip/AndroidNote/wiki/Choreographer%E8%AF%A6%E8%A7%A3)
-
 - [SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
-
 - [ViewRootImpl](https://github.com/zhpanvip/AndroidNote/wiki/ViewRootImpl)
-
 - [ActivityManagerService](https://github.com/zhpanvip/AndroidNote/wiki/AMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
-
 - [APP启动流程](https://github.com/zhpanvip/AndroidNote/wiki/App%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
-
 - [PMS安装与签名校验](https://github.com/zhpanvip/AndroidNote/wiki/PMS%E5%AE%89%E8%A3%85%E4%B8%8E%E7%AD%BE%E5%90%8D%E6%A0%A1%E9%AA%8C)
-
 - [Dalvik与ART](https://github.com/zhpanvip/AndroidNote/wiki/Dalvik%E4%B8%8EART)
 
   
