@@ -219,7 +219,15 @@
 ### 算法
 
 - [排序算法](https://github.com/zhpanvip/AndroidNote/wiki/%E6%8E%92%E5%BA%8F%E7%AE%97%E6%B3%95)
-- [查找算法](https://github.com/zhpanvip/AndroidNote/wiki/%E6%9F%A5%E6%89%BE%E7%AE%97%E6%B3%95)
+  - [1.快速排序](https://github.com/zhpanvip/AndroidNote/wiki/%E6%8E%92%E5%BA%8F%E7%AE%97%E6%B3%95#1%E5%BF%AB%E9%80%9F%E6%8E%92%E5%BA%8F)
+  - [2.归并排序](https://github.com/zhpanvip/AndroidNote/wiki/%E6%8E%92%E5%BA%8F%E7%AE%97%E6%B3%95#2%E5%BD%92%E5%B9%B6%E6%8E%92%E5%BA%8F)
+  - [3.冒泡排序](https://github.com/zhpanvip/AndroidNote/wiki/%E6%8E%92%E5%BA%8F%E7%AE%97%E6%B3%95#3%E5%86%92%E6%B3%A1%E6%8E%92%E5%BA%8F)
+- [查找相关](https://github.com/zhpanvip/AndroidNote/wiki/%E6%9F%A5%E6%89%BE%E7%AE%97%E6%B3%95)
+  - [35. 搜索插入位置](https://github.com/zhpanvip/AndroidNote/wiki/%E6%9F%A5%E6%89%BE%E7%AE%97%E6%B3%95#35-%E6%90%9C%E7%B4%A2%E6%8F%92%E5%85%A5%E4%BD%8D%E7%BD%AE)
+  - [278. 第一个错误的版本](https://github.com/zhpanvip/AndroidNote/wiki/%E6%9F%A5%E6%89%BE%E7%AE%97%E6%B3%95#278-%E7%AC%AC%E4%B8%80%E4%B8%AA%E9%94%99%E8%AF%AF%E7%9A%84%E7%89%88%E6%9C%AC)
+  - [704. 二分查找](https://github.com/zhpanvip/AndroidNote/wiki/%E6%9F%A5%E6%89%BE%E7%AE%97%E6%B3%95#leetcode-704-%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE)
+  - [剑指 Offer 53 - II. 0～n-1中缺失的数字](https://github.com/zhpanvip/AndroidNote/wiki/%E6%9F%A5%E6%89%BE%E7%AE%97%E6%B3%95#%E5%89%91%E6%8C%87-offer-53---ii-0n-1%E4%B8%AD%E7%BC%BA%E5%A4%B1%E7%9A%84%E6%95%B0%E5%AD%97)
+
 - [链表相关](https://github.com/zhpanvip/AndroidNote/wiki/%E9%93%BE%E8%A1%A8%E7%9B%B8%E5%85%B3%E7%AE%97%E6%B3%95)
 
   - [19.删除链表的倒数第 N 个结点](https://github.com/zhpanvip/AndroidNote/wiki/%E9%93%BE%E8%A1%A8%E7%9B%B8%E5%85%B3%E7%AE%97%E6%B3%95#19-%E5%88%A0%E9%99%A4%E9%93%BE%E8%A1%A8%E7%9A%84%E5%80%92%E6%95%B0%E7%AC%AC-n-%E4%B8%AA%E7%BB%93%E7%82%B9)
