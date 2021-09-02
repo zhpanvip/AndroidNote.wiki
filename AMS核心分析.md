@@ -186,6 +186,7 @@ public boolean onTransact(int code, Parcel data, Parcel reply, int flags)
 可以看到在ActivityManagerNative的onTransact方法中判断code如果为START_ACTIVITY_TRANSACTION，那么久通过data取出客户端传来的数据，并调用startActivity来启动Activity。startActivity的具体实现是在**ActivityManagerService**中，其源码如下：
 
 ```java
+
 // frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java
 @Override
 public final int startActivity(IApplicationThread caller, String callingPackage,
@@ -200,7 +201,9 @@ public final int startActivity(IApplicationThread caller, String callingPackage,
 这个方法中仅仅是调用了startActivityAsUser方法，其源码如下：
 
 ```java 
+
 // frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java
+
 @Override
 public final int startActivityAsUser(IApplicationThread caller, String callingPackage,
         Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode,
