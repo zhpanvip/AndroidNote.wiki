@@ -145,7 +145,7 @@ mActivityManagerService = mSystemServiceManager.startService(
 SystemServiceManager的startService用来启动多种服务，这里仅仅是拿AMS的启动来分析。
 
 
-## AMS与Activity启动
+## 三、AMS与Activity启动
 
 
 
