@@ -6,15 +6,15 @@
 4. ViewRootImpl 是 Window 和 View 之间的通信纽带，在ViewRootImpl的构造方法中做了两件重要的事情。
    - 通过WindowManagerGlobal 的getWindowSession方法发起一次IPC，请求获取 WMS 端的WindowSession的Binder服务。
      - getWindowSession中会通过getWindowManagerService拿到WMS的代理类IWindowManager。
-     - IWindowManager 通过 openSession 方法向AMS发起一次IPC，请求获取 WMS 端的WindowSession的Binder服务。至此以上所有的操作都是在APP端完成的。
-     - AMS接收到openSession的请求后调用自身的openSession方法实例化一个Session对象
-     - 这个Session类继承了 IWindowSession.Stub，它是AMS端一个Binder通信的Stub端。
-     - APP端的openSession请求最终会拿到这个AMS端的Session代理，并将其保存到ViewRootImpl的成员变量mWindowSession中。mWindowSession将作为APP与WMS通信的桥梁。
+     - IWindowManager 通过 openSession 方法向WMS发起一次IPC，请求获取 WMS 端的WindowSession的Binder服务。至此以上所有的操作都是在APP端完成的。
+     - WMS接收到openSession的请求后调用自身的openSession方法实例化一个Session对象
+     - 这个Session类继承了 IWindowSession.Stub，它是WMS端一个Binder通信的Stub端。
+     - APP端的openSession请求最终会拿到这个WMS端的Session代理，并将其保存到ViewRootImpl的成员变量mWindowSession中。mWindowSession将作为APP与WMS通信的桥梁。
    - 实例化Window，这个Window是一个Binder服务对象可以看做是APP端的窗口对象，它会被传递给WMS，作为WMS向APP端发送消息的通道。
 5. 完成ViewRootImpl的实例化后会调用ViewRootImpl的setView方法，setView方法中做了两件重要的事：
    - 首先调用requestLayout 方法post出来一个Message，这个Message一定会被插入到WMS发送来的输入事件之前，即先执行一次View的绘制流程。
-   - mWindowSession的addToDisplay方法发起一次IPC，向Session请求添加窗口的操作。这个操作会在执行View的第一次绘制流程前执行，即将Window添加到AMS后才会执行第一次View的绘制流程，然后才会接着执行WMS发送来的输入事件等消息。
-6. AMS端的Session会接受来自APP的addToDisplay请求，并且通过执行自己的onTranscation方法来调用自己的addToDisplay。
+   - mWindowSession的addToDisplay方法发起一次IPC，向Session请求添加窗口的操作。这个操作会在执行View的第一次绘制流程前执行，即将Window添加到WMS后才会执行第一次View的绘制流程，然后才会接着执行WMS发送来的输入事件等消息。
+6. WMS端的Session会接受来自APP的addToDisplay请求，并且通过执行自己的onTranscation方法来调用自己的addToDisplay。
 7. Session 的 addToDisplay 方法中又调用了WMS的addWindow方法，即最终Window的添加还是交给了WMS。
 8. WMS的addWindow方法中会对要添加的Window进行校验、并获取Window的token以及创建WindowState
    - token标志着Window的分组
@@ -321,7 +321,7 @@ public int addWindow(Session session, IWindow client, int seq,
 - **IWindow：** 是APP端暴露给WMS的抽象实例，对应的ViewRootImpl构造方法中实例化的mWindow对象，它与ViewRootImpl 一一对应，同时也是WMS向APP端发送消息的Binder。
 - **WindowState：**WMS端窗口令牌，与IWindow，或者说窗口一一对应，是WMS管理窗口的重要依据。
 - **WindowToken：** 窗口令牌，也可以看做是窗口分组的依据。在WMS中，与分组对应的数据结构是WindowToken，而与组内每个窗口对应的是WindowState。每块令牌（AppWindowToken、WindowToken）都对应一组窗口(WindowState)。Activity 与 Dialog 对应的是 AppWindowToken、PopupWindow对应的是普通的WindowToken。
-- **AppToken：** 是ActivityRecord 里面的IApplicationToken.Stub appToken 代理，也是ActivityClientRecord里面的token。可以看做是Activity在其他服务（非AMS服务）的抽象。
+- **AppToken：** 是ActivityRecord 里面的IApplicationToken.Stub appToken 代理，也是ActivityClientRecord里面的token。可以看做是Activity在其他服务（非WMS服务）的抽象。
 
 至此，向WMS注册窗口的流程已经走完了，但是WMS还需要向SurfaceFlinger申请Surface才算真正分配了窗口。关于SurfaceFlinger这部分内容，请参考 [SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
 
