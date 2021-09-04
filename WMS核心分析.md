@@ -1,16 +1,24 @@
 ## Window的添加过程概述
 
-1. 通过getSystemService获取WindowManagerService的代理对象WindowManagerImpl，调用其addView将View添加到WindowManager。
-2. WindowManagerImpl的addView方法委托WindowManagerGlobal进行添加View。
-3. WindowManagerGlobal是一个单利，它的addView方法中会实例化ViewRootImpl，并且会调用ViewRootImpl的setView将View添加到ViewRootImpl中。
-4. ViewRootImpl是Window和View之间的通信纽带。它会将View添加到WMS，并且处理WMS传来的触摸事件及View的绘制与更新。
-5. ViewRootImpl的构造方法中会通过WindowManagerGlobal的getWindowSession获取Binder的服务代理WindowSession，还会实例化一个mWindow，
-6. mWindow是一个W类继承了IWindow.Stub的Binder服务对象，可视为APP端的窗口对象，主要作用是传递给WMS，并作作为WMS向APP端发送消息的通道。
-7. WindowManagerGlobal的getWindowSession方法中通过WindowManagerService的代理的openSession方法打开一个Session返回给APP端
-8. Session继承了IWindowSession.Stub，是一个Binder通信的Stub端，它封装了每一个Session会话的操作。
-9. 接下来调用Session的addToDisplayWithoutInputChannel添加一个窗口
-10. addToDisplayWithoutInputChannel方法中调用WindowManagerService的addWindow来添加Window，即最终通过WMS来添加Window
-
+1. 通过getSystemService获取WindowManagerImpl实例，通过这个实例的LayoutParams设置窗口的类型、宽高等参数。
+2. 调用WindowManagerImpl的addView方法添加View，WindowManagerImpl的addView 方法调用了WindowManagerGlobal去addView。
+3. WindowManagerGlobal是一个单利，它的addView方法中会实例化ViewRootImpl，并且会调用ViewRootImpl的setView将要添加的View传递给ViewRootImpl。
+4. ViewRootImpl 是 Window 和 View 之间的通信纽带，在ViewRootImpl的构造方法中做了两件重要的事情。
+   - 通过WindowManagerGlobal 的getWindowSession方法发起一次IPC，请求获取 WMS 端的WindowSession的Binder服务。
+     - getWindowSession中会通过getWindowManagerService拿到WMS的代理类IWindowManager。
+     - IWindowManager 通过 openSession 方法向AMS发起一次IPC，请求获取 WMS 端的WindowSession的Binder服务。至此以上所有的操作都是在APP端完成的。
+     - AMS接收到openSession的请求后调用自身的openSession方法实例化一个Session对象
+     - 这个Session类继承了 IWindowSession.Stub，它是AMS端一个Binder通信的Stub端。
+     - APP端的openSession请求最终会拿到这个AMS端的Session代理，并将其保存到ViewRootImpl的成员变量mWindowSession中。mWindowSession将作为APP与WMS通信的桥梁。
+   - 实例化Window，这个Window是一个Binder服务对象可以看做是APP端的窗口对象，它会被传递给WMS，作为WMS向APP端发送消息的通道。
+5. 完成ViewRootImpl的实例化后会调用ViewRootImpl的setView方法，setView方法中做了两件重要的事：
+   - 首先调用requestLayout 方法post出来一个Message，这个Message一定会被插入到WMS发送来的输入事件之前，即先执行一次View的绘制流程。
+   - mWindowSession的addToDisplay方法发起一次IPC，向Session请求添加窗口的操作。这个操作会在执行View的第一次绘制流程前执行，即将Window添加到AMS后才会执行第一次View的绘制流程，然后才会接着执行WMS发送来的输入事件等消息。
+6. AMS端的Session会接受来自APP的addToDisplay请求，并且通过执行自己的onTranscation方法来调用自己的addToDisplay。
+7. Session 的 addToDisplay 方法中又调用了WMS的addWindow方法，即最终Window的添加还是交给了WMS。
+8. WMS的addWindow方法中会对要添加的Window进行校验、并获取Window的token以及创建WindowState
+   - token标志着Window的分组
+   - WindowState 与单个窗口一一对应，可以看做WMS中窗口的抽象实体，内部记录了Window的参数、z-index、状态信息等。
 
 ## WMS概述概述
 
