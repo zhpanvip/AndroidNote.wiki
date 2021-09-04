@@ -315,6 +315,8 @@ public int addWindow(Session session, IWindow client, int seq,
 - **WindowToken：** 窗口令牌，也可以看做是窗口分组的依据。在WMS中，与分组对应的数据结构是WindowToken，而与组内每个窗口对应的是WindowState。每块令牌（AppWindowToken、WindowToken）都对应一组窗口(WindowState)。Activity 与 Dialog 对应的是 AppWindowToken、PopupWindow对应的是普通的WindowToken。
 - **AppToken：** 是ActivityRecord 里面的IApplicationToken.Stub appToken 代理，也是ActivityClientRecord里面的token。可以看做是Activity在其他服务（非AMS服务）的抽象。
 
+至此，向WMS注册窗口的流程已经走完了，但是WMS还需要向SurfaceFlinger申请Surface才算真正分配了窗口。关于SurfaceFlinger这部分内容，请参考 [SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
+
 
 
 
