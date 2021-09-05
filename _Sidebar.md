@@ -53,7 +53,7 @@
 - [synchronized的实现原理](https://juejin.cn/post/6973571891915128846)
 - [synchronized等待与唤醒机制](https://juejin.cn/post/6980002998361522190)
 - [AQS的实现原理](https://juejin.cn/post/6975435256111300621#heading-6)
-- [ReentrantLock的实现原理](https://juejin.cn/post/6975435256111300621#heading-6)
+- [ReentrantLock的实现原理](https://juejin.cn/post/6975435256111300621)
 - [ReentrantLock等待与唤醒机制](https://juejin.cn/post/6980655421497278495)
 - [CAS、Unsafe类以及Automic并发包](https://juejin.cn/post/6977993272538955806)
 - [ThreadLoacal的实现原理](https://juejin.cn/post/6986301941269659656)
