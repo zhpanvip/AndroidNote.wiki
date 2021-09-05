@@ -415,6 +415,4 @@ synchronized 锁的这种等待与唤醒机制很显然有一个弊端。仍然�
 
 
 
-## 参考&推荐阅读
-
-[再谈阻塞(3)：cxq、EntryList与WaitSet](https://cgiirw.github.io/2018/10/17/Blocked03/)
+[原文连接](https://juejin.cn/post/6980002998361522190)
