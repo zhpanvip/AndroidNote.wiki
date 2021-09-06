@@ -1,3 +1,12 @@
+## RxJava 原理概述
+
+1. RxJava是一个基于变形的观察者模式实现的，RxJava中的观察者模式可以通过观察者创建另一个观察者，从而实现链式调用。下面以Observable的create操作符为例分析。
+2. create操作符接收一个ObservableOnSubscribe类型的匿名内部类，在回调方法subscribe中可以发射一个事件。
+3. create方法中会返回一个ObservableCreate的被观察者，并且将ObservableOnSubscribe作为参数传给了ObservableCreate。
+4. ObservableCreate继承自Observable，并重写了subscribeActual方法，subscribeActual方法中的参数是一个观察者，在这个方法中先创建了一个CreateEmitter发射器，并调用了观察者的onSubscribe方法。接着调用了ObservableOnSubscribe的subscribe方法，在第2步中就是在这个方法的回调中发射的事件，这里事件才会被真正发射。现在需要搞清楚ObservableCreate中的这个subscribeActual方法是在哪里被调用的。
+5. 在create方法创建ObservableCreate后，便可以调用subscribe方法发起观察者的订阅了，subscribe方法接受一个Observer的观察者对象，并且在这个subscribe方法中调用了subscribeActual。也就是订阅之后调用了subscribeActual，进而调用了观察者的onSubscribe，ObservableOnSubscribe的subscribe发射事件。
+6. 其他的操作符与上述流程类似，只不过处理的事情不同。
+
 了解RxJava前可以先了解[观察者模式](https://github.com/zhpanvip/AndroidNote/wiki/%E8%A7%82%E5%AF%9F%E8%80%85%E6%A8%A1%E5%BC%8F)，观察者模式一般是有多个观察者和一个被观察者组成，观察者订阅被观察者，当被观察者发生改变时，通知观察者。而RxJava是基于变形的观察者模式实现的。RxJava中的观察者模式的特殊点在于它有多个被观察者和一个观察者。
 
 ## 一、RxJava使用
@@ -150,7 +159,7 @@ public final class ObservableCreate<T> extends Observable<T> {
 }  
 ```
 
-可以看到，通过构造方法将 source 赋值给了 ObservableCreate 的成员变量。接着，在 subscribeActual 方法中先调用了 source 的onSubscribe方法，接着调用了 subscribe 方法。subscribe 方法被调用意味着 ` emitter.onNext(1);`这句代码会被执行，即执行CreateEmitter的onNext方法。CreateEmitter 的onNext代码如下：
+可以看到，通过构造方法将 source 赋值给了 ObservableCreate 的成员变量。接着，在 subscribeActual 方法中先调用了 观察者observer 的onSubscribe方法，接着调用了 subscribe 方法。subscribe 方法被调用意味着 ` emitter.onNext(1);`这句代码会被执行，即执行CreateEmitter的onNext方法。CreateEmitter 的onNext代码如下：
 
 ```java
 @Override
