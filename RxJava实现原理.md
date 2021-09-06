@@ -392,7 +392,7 @@ public enum BackpressureStrategy {
 
 上边的代码指定了ERROR策略，那么在缓存满时仍然会抛出MissingBackpressException。
 
-内容来源：https://juejin.cn/post/6844903794061377549
+背压内容来源：https://juejin.cn/post/6844903794061377549
 
 
 
