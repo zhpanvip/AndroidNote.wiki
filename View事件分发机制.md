@@ -1,3 +1,5 @@
+
+
 事件在传递到DecorView之前的流程，请参考[ViewRootImpl与事件分发](https://github.com/zhpanvip/AndroidNote/wiki/ViewRootImpl#%E4%B8%89viewrootimpl%E4%B8%8E%E4%BA%8B%E4%BB%B6%E5%88%86%E5%8F%91)
 
 ## 事件分发流程
@@ -6,7 +8,7 @@
 
 ViewRootImpl在接收到输入事件后最终会调用DecorView的dispatchPointerEvent，由于DecorView没有重写dispatchPointerEvent，所以调用的是View的dispatchPointerEvent，而View的dispatchPointerEvent又中会调用dispatchTouchEvent，这个方法在DecorView中被重写了，代码如下：
 
-```
+```java
 // DecorView
 @Override
 public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -15,10 +17,12 @@ public boolean dispatchTouchEvent(MotionEvent ev) {
             ? cb.dispatchTouchEvent(ev) : super.dispatchTouchEvent(ev);
 }
 ```
+
 上述代码中的Callback即为Activity。也就是说事件分发最开始是传递给 DecorView 的，DecorView 的 dispatchTouchEvent 是传给 Window.Callback接口方法 dispatchTouchEvent，而 Activity 实现了 Window.Callback 接口。
 
 紧接着Activity 的 dispatchTouchEvent方法里，是调到 Window 的 superDispatchTouchEvent，
-```
+
+```java
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
             onUserInteraction();
@@ -32,7 +36,7 @@ public boolean dispatchTouchEvent(MotionEvent ev) {
 
 Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView，DecorView 在它的 superDispatchTouchEvent 把事件转交给了 ViewGroup。
 
-```
+```java
     // PhoneWindow
     @Override
     public boolean superDispatchTouchEvent(MotionEvent event) {
@@ -53,13 +57,13 @@ Window 的唯一实现类 PhoneWindow 又会把这个事件回传给 DecorView�
 ### 2.事件分发涉及到的三个方法
 
 - **dispatchTouchEvent**
-事件从Activity经Window，最终会调用到DecorView(即ViewGroup）的dispatchTouchEvent。这个方法的作用是进行事件分发，只要事件能到达ViewGroup那么dispatchTouchEvent方法必定会被调用。dispatchTouchEvent方法返回一个boolean值，代表事件是否被消费。
+  事件从Activity经Window，最终会调用到DecorView(即ViewGroup）的dispatchTouchEvent。这个方法的作用是进行事件分发，只要事件能到达ViewGroup那么dispatchTouchEvent方法必定会被调用。dispatchTouchEvent方法返回一个boolean值，代表事件是否被消费。
 
 - **onInterceptTouchEvent**
-该方法是ViewGroup独有的方法，在ViewGroup的dispatchTouchEvent中被调用，返回一个boolean值，用来判断当前ViewGroup是否要拦截事件。如果返回true，则表示该ViewGroup要拦截事件。事件交由ViewGrroup处理。
+  该方法是ViewGroup独有的方法，在ViewGroup的dispatchTouchEvent中被调用，返回一个boolean值，用来判断当前ViewGroup是否要拦截事件。如果返回true，则表示该ViewGroup要拦截事件。事件交由ViewGrroup处理。
 
 - **onTouchEvent**
-onTouchEvent方法会在dispatchTouchEvent中调用，作用是处理事件。返回结果表示是否消费当前事件。
+  onTouchEvent方法会在dispatchTouchEvent中调用，作用是处理事件。返回结果表示是否消费当前事件。
 
 View的dispatchTouchEvent事件
 
@@ -77,6 +81,7 @@ public boolean dispatchTouchEvent(MotionEvent event) {
     return consume;
 }
 ```
+
 通过上边的伪代码想要完整的了解事件分发是不现实的。想要完整的理解事件分发就必须深入到View跟ViewGroup内部一探究竟。
 
 
@@ -84,7 +89,7 @@ public boolean dispatchTouchEvent(MotionEvent event) {
 
 View中dispatchTouchEvent方法实现逻辑比较简单，简化后代码如下：
 
-```
+```java
      public boolean dispatchTouchEvent(MotionEvent event) {
 
         //... 省略了对滑动等部分的处理逻辑代码
@@ -106,8 +111,10 @@ View中dispatchTouchEvent方法实现逻辑比较简单，简化后代码如下�
     return result;
     }
 ```
+
 View中的onTouchEvent方法会对事件进行兜底处理，比如在ACTION_UP中调用performClick方法，进而执行View的OnClick方法
-```
+
+```java
 public boolean onTouchEvent(MotionEvent event) {
      // 判断View是否是可以点击状态，即View设置了clickable或者longClickable或者contextClickable
      final boolean clickable = ((viewFlags & CLICKABLE) == CLICKABLE
@@ -154,7 +161,7 @@ public boolean performClick() {
 
 至于这两条路是如何选择的，就要详细分析ViewGroup中的dispatchTouchEvent方法了。下面贴一下dispatchTouchEvent简化后的代码：
 
-```
+```java
 public boolean dispatchTouchEvent(MotionEvent ev) {
    
     boolean handled = false;
@@ -291,6 +298,7 @@ private boolean dispatchTransformedTouchEvent(MotionEvent event, boolean cancel,
 
 
 ### 1.ViewGroup中的mFirstTouchTarget是一个什么东西，它有什么作用？
+
 在ViewGroup中有一个类型为TouchTrarget的mFirstTouchTarget的成员变量，它是用来保存消费事件的子View的信息的。代码如下：
 
 ```java
@@ -301,6 +309,7 @@ private static final class TouchTarget {
        // ...省略无关代码
     }
 ```
+
 可以看到TouchTarget内部保存了一个View和一个类型为TouchTarget的next成员变量，也就是说TouchTarget是一个链表结构。为什么是链表结构呢？主要是因为Android系统是支持多点触控的，所以TouchTarget设计成了链表。
 
 设计mFirstTouchTarget的目的是为了避免在所有的事件序列中都去递归查找要消费事件的View，只需要在ACTION_DOWN中递归查找消费的View，并将View封装后赋值为mFirstTouchTarget，避免了后续一系列事件的查找。
@@ -371,6 +380,7 @@ public boolean dispatchTouchEvent(MotionEvent event) {
         return result;
     }
 ```
+
 在View的dispatchTouchEvent中如果li.mOnTouchListener不为null，则调用li.mOnTouchListener.onTouch，而如果li.mOnTouchListener.onTouch返回了true，则下边的onTouchEvent就不会被调用，而onClickListener就是在onTouchEvent方法中才被调用的。
 
 ```java
@@ -383,10 +393,7 @@ public boolean onTouchEvent(MotionEvent event) {
 	}
 }
 ```
+
 ### 4.为什么一个View设置了setOnTouchListener会有提示没有引用performClick方法的警告？
 
 当你添加了一些点击操作，例如像setOnClickListener这样的，它会调用performClick才可以完成onClick方法的调用，但你重写了onTouch，就有可能使得performClick没有被调用，这样这些点击操作就没办法完成了，所以就会有了这个警告。
-
-
-
-
