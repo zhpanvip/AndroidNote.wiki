@@ -8,13 +8,13 @@ Request request = new Request.Builder()
                 .get()
                 .url("https:www.baidu.com")
                 .build();
-
+// 通过client的newCall实例化一个RealCall
 Call call = client.newCall(request);
 
-// 同步调用
+// 通过RealCall发起同步请求
 Response response = call.execute();
 
-// 或者异步调用
+// 通过RealCall发起异步请求
 call.enqueue(new Callback() {
     @Override
     public void onFailure(Call call, IOException e) {
@@ -36,15 +36,35 @@ call.enqueue(new Callback() {
 ### 1.通过newCall获得RealCall对象
 
 ```kotlin
+// OkHttpClient.kt
+
+// 实例化一个ReallCall，注意参数将OkHttpClient自身传给了RealCall
 override fun newCall(request: Request): Call = RealCall(this, request, forWebSocket = false)
 ```
 
-所有execute方法和enqueue调用的都是RealCall中的代码，如下：
+newCall函数实例化了一个RealCall，并将OkHttpClient自身与Response作为参数传递给了RealCall。RealCall的构造函数如下
+
+```java
+class RealCall(
+  val client: OkHttpClient,
+  /** The application's original request unadulterated by redirects or auth headers. */
+  val originalRequest: Request,
+  val forWebSocket: Boolean
+) : Call {
+	// ...
+
+}
+```
+
+
+
+所以execute函数和enqueue函数的调用的都是RealCall中的代码，如下：
 
 
 
 ```kotlin
-// RealCall
+// RealCall.kt
+
 override fun execute(): Response {
   check(executed.compareAndSet(false, true)) { "Already Executed" }
 
@@ -68,15 +88,24 @@ override fun enqueue(responseCallback: Callback) {
 }
 ```
 
-RealCall中不管是execute方法还是enqueue方法，最终都是通过Dispatcher发起的。
+RealCall中不管是execute函数还是enqueue函数，最终都是通过OkHttpClient的Dispatcher发起的。
 
 
 
 ### 2.分发器--Dispatcher
 
-Dispatcher可以翻译为分发器，是OKHttp中非常重要的一个角色。它的主要作用是用来调配请求任务的，Dispatcher会根据情况决定任务是被放到ready队列还是放到running队列。同时，还会根据条件将任务从ready队列调入running队列。Dispatcher类的代码结构如下：
+Dispatcher可以翻译为分发器，是OKHttp中非常重要的一个角色。它是OkHttpClient中的一个成员变量,如下：
 
+```java
+open class OkHttpClient internal constructor(
+  builder: Builder
+) : Cloneable, Call.Factory, WebSocket.Factory {
 
+  @get:JvmName("dispatcher") val dispatcher: Dispatcher = builder.dispatcher
+}    
+```
+
+它的主要作用是用来调配请求任务的，Dispatcher会根据情况决定任务是被放到ready队列还是放到running队列。同时，还会根据条件将任务从ready队列调入running队列。Dispatcher类的代码结构如下：
 
 ```kotlin
 class Dispatcher constructor() {
@@ -85,8 +114,7 @@ class Dispatcher constructor() {
   // 同一个Host能同时发起的最大请求数
   var maxRequestsPerHost = 5
   // 线程池
-  private var executorServiceOrNull: ExecutorService? = null
-
+  val executorService: ExecutorService
 
   /** 异步调用的ready任务队列 */
   private val readyAsyncCalls = ArrayDeque<AsyncCall>()
@@ -104,27 +132,32 @@ class Dispatcher constructor() {
 }
 ```
 
+上述代码中的注释给出了Dispatcher中几个比较重要的参数
+
+- **maxRequests** 表示OkHttp能够同时发起的最大请求数,即在OKHttp中同一时刻最大支持64个请求同时执行。
+- **maxRequestsPerHost** 表示同一个Host能发起的最大请求数，即同一个Host，在同一时刻最大支持5个请求同时执行。
+- **executorServiceOrNull** OkHttp的线程池。
+- **readyAsyncCalls** 异步调用时ready状态的任务队列，所有异步请求都会事先加入到ready队列，然后根据running队列中的个数来决定是否将其移入到running队列。
+- **runningAsyncCalls** 异步调用时running状态的任务队列
+
 接下来以异步调用enqueue方法为例，来分析源码
 
 ```kotlin
-// Dispatcher
+// Dispatcher.kt
 
 // 这里的AsyncCall是在RealCall的enqueue方法中实例化出来的
 internal fun enqueue(call: AsyncCall) {
   synchronized(this) { // 保证线程安全
     // 先将任务加入准备队列
     readyAsyncCalls.add(call)
-    if (!call.call.forWebSocket) {
-      val existingCall = findExistingCallWithHost(call.host)
-      if (existingCall != null) call.reuseCallsPerHostFrom(existingCall)
-    }
+    // ...
+    // 执行任务的主流程
+    promoteAndExecute()
   }
-  // 执行任务的主流程
-  promoteAndExecute()
-}
+} 
 ```
 
-在promoteAndExecute方法中会根据条件将要执行的任务从ready队列移到，代码如下：
+enqueue函数中先将任务添加到了ready队列中，然后调用promoteAndExecute开始执行任务。在promoteAndExecute方法中会根据条件将要执行的任务从ready队列移到，代码如下：
 
 ```kotlin
 // Dispatcher
@@ -141,7 +174,7 @@ private fun promoteAndExecute(): Boolean {
       if (runningAsyncCalls.size >= this.maxRequests) break // Max capacity.
       // 如果当前正在这个host的请求数量大于maxRequestsPerHost，则跳过该任务，遍历后边任务
       if (asyncCall.callsPerHost.get() >= this.maxRequestsPerHost) continue // Host max capacity.
-
+			// 将任务从队列中移除
       i.remove()
       asyncCall.callsPerHost.incrementAndGet()
       executableCalls.add(asyncCall)
@@ -167,8 +200,6 @@ private fun promoteAndExecute(): Boolean {
 通过上述两个限制条件后，任务最终会被添加到executableCalls和runningAsyncCalls中等待执行。
 
 最后，遍历executableCalls集合并调用RealCall的executeOn开始执行任务。
-
-
 
 RealCall的executeOn方法如下：
 
@@ -197,7 +228,7 @@ fun executeOn(executorService: ExecutorService) {
 }
 ```
 
-上述方法中通过executorService将任务交给线程池来执行。而executorService是在Dispatcher中被初始化的：
+上述方法中通过executorService将任务交给线程池来执行。而executorService线程池是在Dispatcher中被初始化的：
 
 
 
@@ -228,7 +259,7 @@ override fun run() {
       var signalledCallback = false
       timeout.enter()
       try {
-        // 发起请求
+        // 通过通过拦截器使用责任链模式获取服务器响应数据。
         val response = getResponseWithInterceptorChain()
         signalledCallback = true
         // 请求成功后回调结果
@@ -245,7 +276,7 @@ override fun run() {
 }
 ```
 
-接下来，请求被交给了getResponseWithInterceptorChain方法来执行
+接下来，请求被交给了getResponseWithInterceptorChain函数来执行
 
 ```kotlin
 // RealCall
@@ -261,7 +292,7 @@ internal fun getResponseWithInterceptorChain(): Response {
   interceptors += BridgeInterceptor(client.cookieJar)
   // 缓存拦截器
   interceptors += CacheInterceptor(client.cache)
-  // 链接拦截器
+  // 连接拦截器
   interceptors += ConnectInterceptor
   
   if (!forWebSocket) {
@@ -407,4 +438,3 @@ RetryAndFollowUpInterceptor是第一个被添加的默认拦截器，它负责�
 2. 得到响应头并构建带有响应头的 Response，接着为 Response 构建响应体并返回。
 
 https://mrfzh.github.io/2019/07/18/okhttp3%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90%EF%BC%9A%E4%BA%94%E5%A4%A7%E6%8B%A6%E6%88%AA%E5%99%A8/
-
