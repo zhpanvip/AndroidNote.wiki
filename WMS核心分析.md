@@ -1,3 +1,256 @@
+### View绘制前相关流程概述
+
+1. 在Activity被实例化后调用Activity的attach方法时会实例化PhoneWindow，并通过PhoneWindow的setWindowManager方法与WindowManager关联。
+2. Activity的onCreate方法中会通过setContentView实例化DecorView，并将Activity中的布局文件添加到DecorView的content中。
+3. ActivityThread的handleResumeActivity中，会将DecorView添加到WindowManager中，即执行[WMS添加Window的流程](https://github.com/zhpanvip/AndroidNote/wiki/WMS核心分析)
+4. 在Window添加过程中会实例化ViewRootImpl,并且将DecorView传递给ViewRootImpl。
+5. ViewRootImpl是一个Android视图层接口的顶部，是View和WindowManager的桥梁，ViewRootImpl与Choreographer协同完成View的绘制，也负责接收底层的触摸事件的中转分发。
+
+### [Choreographer汇总](https://github.com/zhpanvip/AndroidNote/wiki/Choreographer详解)
+
+### View的绘制流程概述
+
+1. TraversalRunnable的run方法调用doTraversal方法开启View的绘制流程
+2. doTraversal方法中首先会根据mTraversalScheduled的标记判断是否需要执行绘制，接着移除同步屏障，调用performTraversals开始绘制。
+3. performTraversals中会根据Window的LayoutParams计算DecorView的MeasureSpec，然后分别执行performMeasure、performLayout、performDraw。
+4. View的测量可分为View的测量和ViewGroup的测量，View的测量流程：
+   - 调用View的measure方法执行公用的测量，然后执行onMeasure
+   - onMeasure中会通过getDefaultSize确定并设置View自身的大小
+   - getDefaultSize确定View的大小是根据父View传来的MeasureSpec参数确定的
+5. ViewGroup除了测量本身大小，还会通过measureChildren遍历子View，并通过measureChild测量子View的大小：
+   - measureChild中拿到子View的LayoutParams并计算子View的MeasureSpec然后调用child.measure方法
+   - ViewGroup是一个抽象类，没有重写onMeasure方法，具体的测量逻辑是在其子View中根据子View的特性进行测量的
+6. 当View的大小确定后，会调用performaLayout开始View的布局流程:
+   - layout方法中通过setFrame来确定View的四个顶点，即确定View在父View中的位置，并得到一个boolean值表示是否需要重新布局
+   - 如果需要重新布局则调用onLayout开始布局，onLayout方法的作用是父View确定子View的位置。View和ViewGroup中都没有onLayout的具体实现。需要子View根据自身特性进行布局。
+7. 经过测量和布局流程后会确定View的大小及位置，接着调用performDraw->DecorView.draw开始View的绘制过程。
+   - drawBackground绘制背景
+   - onDraw 绘制自己
+   - dispatchDraw 绘制child
+   - onDrawScrollBars 绘制装饰
+
+## 一 、View绘制流程前期准备
+
+### 1. Activity的初始化与Window的添加
+
+handleLaunchActivity中会首先调用performLaunchActivity来创建一个Activity，并且执行Activity的attach，接着通过Instrumentation的callActivityOnCreate方法调用了Activity的onCreate。代码如下：
+
+```java
+private Activity performLaunchActivity(ActivityClientRecord r, Intent customIntent) {
+
+        Activity activity = null;
+        // ...
+   			// 通过Instrumentation实例化Activity
+        activity = mInstrumentation.newActivity(
+                cl, component.getClassName(), r.intent);
+
+        try {
+            Application app = r.packageInfo.makeApplication(false, mInstrumentation);
+						// 执行Activity的attach方法
+            activity.attach(appContext, this, getInstrumentation(), r.token,
+                        r.ident, app, r.intent, r.activityInfo, title, r.parent,
+                        r.embeddedID, r.lastNonConfigurationInstances, config,
+                        r.referrer, r.voiceInteractor, window, r.configCallback,
+                        r.assistToken);
+								// ... 
+          
+                // 调用Activity的onCreate方法
+                if (r.isPersistable()) {
+                    mInstrumentation.callActivityOnCreate(activity, r.state, r.persistentState);
+                } else {
+                    mInstrumentation.callActivityOnCreate(activity, r.state);
+                }
+            }
+            r.setState(ON_CREATE);
+        } 
+				// ...
+
+        return activity;
+    }
+```
+
+#### （1）PhoneWindow关联WindowManager
+
+Activity在ActivityThread的performLaunchActivity中创建，创建完成后会首先执行attach方法，在attach方法中实例化PhoneWindow并关联WindowManager：
+
+```
+// Activity#attach()：
+   
+final void attach(...) {
+    attachBaseContext(context);
+		//初始化 PhoneWindow
+    mWindow = new PhoneWindow(this, window, activityConfigCallback);
+        
+		//初始化 WindowManager
+    mWindow.setWindowManager(
+            (WindowManager)context.getSystemService(Context.WINDOW_SERVICE),
+            mToken, mComponent.flattenToString(),
+            (info.flags & ActivityInfo.FLAG_HARDWARE_ACCELERATED) != 0);
+    mWindowManager = mWindow.getWindowManager();
+}
+```
+
+Activity的attach方法中首先实例化了一个PhoneWindow，然后调用PhoneWindow的setWindowManager去初始化WindowManager，可以看下setWindowManager的代码
+
+```java
+// Window#setWindowManager()：
+public void setWindowManager(WindowManager wm, IBinder appToken, String appName,
+        boolean hardwareAccelerated) {
+    //...
+    if (wm == null) {
+        wm = (WindowManager)mContext.getSystemService(Context.WINDOW_SERVICE);
+    }
+    mWindowManager = ((WindowManagerImpl)wm).createLocalWindowManager(this);
+}
+```
+
+这里就是保证会创建一个WindowManagerImpl，并赋值给PhoneWindow的成员变量mWindowManager。WindowManagerImpl这个类在WMS中已经多次见到。
+
+#### （2）初始化DecorView
+
+`mInstrumentation.callActivityOnCreate` 这行代码会通过Instrumentation来调用Activity的onCreate方法。代码如下：
+
+```java
+// Instrumentation.java
+
+public void callActivityOnCreate(Activity activity, Bundle icicle) {
+  	调用Activity的performCreate
+    activity.performCreate(icicle);
+    // ...
+}
+// Activity.java 
+
+final void performCreate(Bundle icicle) {
+    performCreate(icicle, null);
+}
+
+final void performCreate(Bundle icicle, PersistableBundle persistentState) {
+		// ...
+  
+    if (persistentState != null) {
+        // 调用onCreate
+        onCreate(icicle, persistentState);
+    } else {
+        onCreate(icicle);
+    }
+  
+		// ...
+}
+```
+
+可以看到，最终会调用Activity的onCreate方法，我们在onCreeate方法中会通过setContentView初始化DecorView,并将Activity的布局文件添加到DecorView的content布局中。在AppCompactActivity中还为DecorView设置了主题等布局。
+
+#### （3）ViewRootImpl关联DecorView
+
+在handleResumeActivity中，通过WindowManager的实现类WindowManagerImpl的addView方法将DecorView添加到了Window，这里其实就是一个Window的添加的过程了。
+
+```java
+// ActivityThread
+@Override
+    public void handleResumeActivity(IBinder token, boolean finalStateRequest, boolean isForward,
+            String reason) {
+
+        // ... 省略无关代码
+
+        final Activity a = r.activity;
+        if (r.window == null && !a.mFinished && willBeVisible) {
+            r.window = r.activity.getWindow();
+            View decor = r.window.getDecorView();
+            ViewManager wm = a.getWindowManager();
+            WindowManager.LayoutParams l = r.window.getAttributes();
+            if (!a.mWindowAdded) {
+                a.mWindowAdded = true;
+                // 此处调用WindowManagerImpl的addView将DecorView添加到了WindowManagerImpl中
+                wm.addView(decor, l);
+            } else {           
+                a.onWindowAttributesChanged(l);
+            }
+    }
+   // ... 省略无关代码
+}
+```
+
+Window的添加过程参考：[WindowManagerService](https://github.com/zhpanvip/AndroidNote/wiki/WMS核心分析)
+
+SurfaceFlinger申请Surface：[SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
+
+### 2. ViewRootImpl与Choreographer
+
+ViewRootImpl 与 WMS、SurfaceFlinger 建立起连接后，此时 View 还没显示出来，所有的 UI 最终都要通过 Surface 来显示，那么 Surface 是什么时候创建的呢？
+
+这就要回到前面所说的 ViewRootImpl 的 requestLayout 方法了，首先会 checkThread 检查是否是主线程，然后调用 scheduleTraversals 方法，scheduleTraversals 方法会先设置同步屏障，然后通过 Choreographer 类在下一帧到来时去执行 doTraversal 方法。简单来说，Choreographer 内部会接受来自 SurfaceFlinger 发出的 Vsync 垂直同步信号，这个信号周期一般是 16ms 左右。doTraversal 方法首先会先移除同步屏障，然后 performTraversals 真正进行 View 的绘制流程，即调用 performMeasure、performLayout、performDraw。不过在它们之前，会先调用 relayoutWindow 通过 WindowSession 与 WMS 进行交互，即把 Java 层创建的 Surface 与 Native 层的 Surface 关联起来。
+
+在ViewRootImpl的setView中会先执行一次requestLayout，这次requestLayout的执行时机是向AMS成功添加窗口后，收到Input事件之前执行的，因为只有先完成测量布局绘制流程后，各种触摸事件才有一有。
+
+同时，我们也可以自行调用View的requestLayout来发起View的测量、布局和绘制流程。看下requestLayout的代码：
+
+```java
+// ViewRootImpl.java
+
+    @Override
+    public void requestLayout() {
+        if (!mHandlingLayoutInLayoutRequest) {
+            // 检查是否是在主线程中，如果不是主线程则直接抛出异常
+            checkThread();
+            // mLayoutRequested标记设置为true，在同一个Vsync周期内，执行多次requestLayout的流程
+            mLayoutRequested = true;
+            scheduleTraversals();
+        }
+    }
+```
+
+scheduleTraversals方法中会发出一个同步屏障消息，并且将这次requestLayout请求放到TraversalRunnable的run方法中。然后通过Choreographer将TraversalRunnable发送出去，代码如下:
+
+```java
+    final TraversalRunnable mTraversalRunnable = new TraversalRunnable();
+    @UnsupportedAppUsage
+    void scheduleTraversals() {
+        if (!mTraversalScheduled) {
+            mTraversalScheduled = true;
+            // 通过Handler发送同步屏障阻塞同步消息
+            mTraversalBarrier = mHandler.getLooper().getQueue().postSyncBarrier();
+            // 通过Choreographer发出一个mTraversalRunnable，会在这里执行
+            mChoreographer.postCallback(
+                    Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
+						// ...
+        }
+    }
+```
+
+Choreographer会通过FrameDisplayEventReceiver监听Vsync信号，等到Vsync到来时变化回调FrameDisplayEventReceiver的onVsync方法。并最终执行Choreographer中的doFrame方法,这个方法里边会去统计帧绘制的时间、真绘制信息、以及回调Callback,在ScheduleCallback中最终执行了TraversalRunnable的run方法。
+
+```java
+final class TraversalRunnable implements Runnable {
+    @Override
+    public void run() {
+        doTraversal();
+    }
+}
+
+void doTraversal() {
+    if (mTraversalScheduled) {
+        mTraversalScheduled = false;
+        // 移除同步屏障
+        mHandler.getLooper().getQueue().removeSyncBarrier(mTraversalBarrier);
+
+        if (mProfile) {
+            Debug.startMethodTracing("ViewAncestor");
+        }
+        //  通过该方法开启View的绘制流程，会调用performMeasure方法、performLayout方法和performDraw方法。
+        performTraversals();
+
+        if (mProfile) {
+            Debug.stopMethodTracing();
+            mProfile = false;
+        }
+    }
+}
+```
+
+TraversalRunnable的run方法执行了doTraversal。doTraversal方法中会首先将同步屏障移除，然后调用performTraversals方法开启View的绘制流程。
+
+
+
 ## 二、View绘制流程
 
 performTraversals方法中会依次执行performMeasure、performLayout和performDraw方法来开始View的测量、布局和绘制流程。
