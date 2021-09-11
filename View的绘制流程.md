@@ -480,6 +480,8 @@ public static int getChildMeasureSpec(int spec, int padding, int childDimension)
 
 ### 2. View的测量流程
 
+#### （1）View的测量
+
 首先根据Window的宽高与LayoutParamters来生成MeasureSpec，然后执行performMeasure流程。performMeasure方法会去调用DecorView的measure方法，mesaure是一个final修饰的方法，开发者无法重写measure，在measure会进行一些公用的测量，然后会调用onMeasure，并将MeasureSpec传递给onMeasure.
 
 
@@ -545,9 +547,7 @@ public static int getDefaultSize(int size, int measureSpec) {
 
 由上述可以看出对于View的测量流程而言，其本身宽高直接受限于父View的 布局要求，举例来说，父View被限制宽度为40px,子View的最大宽度同样也需受限于这个数值。因此，在测量子View之时，子View必须已知父View的布局要求，这个 布局要求，  Android中通过使用 MeasureSpec 类来进行描述。
 
-
-
-### 3. ViewGroup的测量流程
+#### （2）ViewGroup的测量
 
 对于ViewGroup除了完成自身的测量外，还需要调用所有子元素的measure,各个子元素再递归执行测量。在ViewGroup是一个抽象类，它没有重写onMeasure方法，但提供了一个叫measureChildren的方法：
 
@@ -696,11 +696,11 @@ public static int resolveSizeAndState(int size, int measureSpec, int childMeasur
 
 
 
-### 4.View的布局流程
+### 3.View的布局流程
 
 Layout的作用是ViewGroup用来确定子元素的位置，当ViewGroup的位置被确定后，它在onLayout中会遍历所有子元素并调用其layout方法，在layout方法中onLayout方法又会被调用。layout方法确定View本身的位置，而onLayout方法会确定所有子元素的位置。
 
-#### View中的layout
+#### （1）View中的布局
 
 ```java
 // 伪代码实现
@@ -730,7 +730,7 @@ public void layout(int l, int t, int r, int b) {
 
 layout中首先会通过setFrame方法来设定View四个顶点的位置，View四个顶点的位置一旦确定那么View在父容器中的位置也就确定了。
 
-###  5. ViewGroup中的onLayout
+#### （2）ViewGroup中的布局
 
 在View确定自身位置后，接着调用onLayout方法，这个方法的用途是父View如容器确定子元素的位置。onLayout的具体实现和具体的布局有关，所以View和ViewGroup中都没有真正实现onLayout方法。以LinearLayout为例：
 
@@ -800,7 +800,7 @@ mRight = right;
 mBottom = bottom;
 ```
 
-### 6. View的Draw过程
+### 4. View的绘制流程
 
 draw的过程是将View绘制到屏幕上，View的绘制过程遵循如下几步：
 
@@ -873,7 +873,7 @@ View绘制过程的传递是通过dispatchDraw来实现的，dispatchDraw会通�
 
 ## 三、View绘制流程常见问题
 
-### 1.View的getMeasureWidht与getWidth有什么区别?
+### 1. View的getMeasureWidht与getWidth有什么区别?
 
 View中getWidth与getHeight的代码如下：
 
@@ -889,7 +889,7 @@ public final int getHeight() {
 
 从getWidht和getHeightd 源码再结合mLeft、mRight、mTop和mBottom这四个遍历值的赋值来看，getWidth的返回值刚好就是View的测量值。因此，在View的默认实现汇总View的测量宽高和最终宽高是相等的，只不过测量宽高形成以Measure过程，而最终宽高形成与View的layout过程，即两者的赋值实际不同。测量宽高的赋值实际稍微早了一些。因此，在日常的开发中，我们可以认为View的测量宽高就等于最终宽高。
 
-### 2.requestLayout()、invalidate()与postInvalidate()有什么区别？
+### 2. requestLayout()、invalidate()与postInvalidate()有什么区别？
 
 requestLayout()：该方法会递归调用父窗口的requestLayout()方法，直到触发ViewRootImpl的performTraversals()方法，此时mLayoutRequestede为true，会触发onMesaure()与onLayout()方法，不一定会触发onDraw()方法。
 
