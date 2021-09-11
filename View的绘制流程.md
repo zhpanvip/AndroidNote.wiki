@@ -1,5 +1,3 @@
-
-
 ### View绘制前相关流程概述
 
 1. 在Activity被实例化后调用Activity的attach方法时会实例化PhoneWindow，并通过PhoneWindow的setWindowManager方法与WindowManager关联。
@@ -32,52 +30,132 @@
    - onDrawScrollBars 绘制装饰
 
 
-## 一 View的绘制流程详细过程
+## 一 、View绘制流程前期准备
 
-### 1.Framework层与绘制流程相关的知识点
+### 1. Activity的初始化与Window的添加
 
-#### （1）初始化PhoneWindow与WindowManager
+handleLaunchActivity中会首先调用performLaunchActivity来创建一个Activity，并且执行Activity的attach，接着通过Instrumentation的callActivityOnCreate方法调用了Activity的onCreate。代码如下：
+
+```java
+private Activity performLaunchActivity(ActivityClientRecord r, Intent customIntent) {
+
+        Activity activity = null;
+        // ...
+   			// 通过Instrumentation实例化Activity
+        activity = mInstrumentation.newActivity(
+                cl, component.getClassName(), r.intent);
+
+        try {
+            Application app = r.packageInfo.makeApplication(false, mInstrumentation);
+						// 执行Activity的attach方法
+            activity.attach(appContext, this, getInstrumentation(), r.token,
+                        r.ident, app, r.intent, r.activityInfo, title, r.parent,
+                        r.embeddedID, r.lastNonConfigurationInstances, config,
+                        r.referrer, r.voiceInteractor, window, r.configCallback,
+                        r.assistToken);
+								// ... 
+          
+                // 调用Activity的onCreate方法
+                if (r.isPersistable()) {
+                    mInstrumentation.callActivityOnCreate(activity, r.state, r.persistentState);
+                } else {
+                    mInstrumentation.callActivityOnCreate(activity, r.state);
+                }
+            }
+            r.setState(ON_CREATE);
+        } 
+				// ...
+
+        return activity;
+    }
+```
+
+
+
+#### （1）PhoneWindow关联WindowManager
 
 Activity在ActivityThread的performLaunchActivity中创建，创建完成后会首先执行attach方法，在attach方法中实例化PhoneWindow并关联WindowManager：
 
 ```java
 // Activity#attach()：
    
-	final void attach(...) {
-        attachBaseContext(context);
+final void attach(...) {
+    attachBaseContext(context);
 		//初始化 PhoneWindow
-        mWindow = new PhoneWindow(this, window, activityConfigCallback);
+    mWindow = new PhoneWindow(this, window, activityConfigCallback);
         
 		//初始化 WindowManager
-        mWindow.setWindowManager(
-                (WindowManager)context.getSystemService(Context.WINDOW_SERVICE),
-                mToken, mComponent.flattenToString(),
-                (info.flags & ActivityInfo.FLAG_HARDWARE_ACCELERATED) != 0);
-        mWindowManager = mWindow.getWindowManager();
-    }
+    mWindow.setWindowManager(
+            (WindowManager)context.getSystemService(Context.WINDOW_SERVICE),
+            mToken, mComponent.flattenToString(),
+            (info.flags & ActivityInfo.FLAG_HARDWARE_ACCELERATED) != 0);
+    mWindowManager = mWindow.getWindowManager();
+}
 
-	// Window#setWindowManager()：
 
-    public void setWindowManager(WindowManager wm, IBinder appToken, String appName,
-            boolean hardwareAccelerated) {
-        //...
-        if (wm == null) {
-            wm = (WindowManager)mContext.getSystemService(Context.WINDOW_SERVICE);
-        }
-        mWindowManager = ((WindowManagerImpl)wm).createLocalWindowManager(this);
-    }
 
 ```
+
+Activity的attach方法中首先实例化了一个PhoneWindow，然后调用PhoneWindow的setWindowManager去初始化WindowManager，可以看下setWindowManager的代码
+
+```java
+// Window#setWindowManager()：
+public void setWindowManager(WindowManager wm, IBinder appToken, String appName,
+        boolean hardwareAccelerated) {
+    //...
+    if (wm == null) {
+        wm = (WindowManager)mContext.getSystemService(Context.WINDOW_SERVICE);
+    }
+    mWindowManager = ((WindowManagerImpl)wm).createLocalWindowManager(this);
+}
+```
+
+这里就是保证会创建一个WindowManagerImpl，并赋值给PhoneWindow的成员变量mWindowManager。WindowManagerImpl这个类在WMS中已经多次见到。
 
 #### （2）初始化DecorView
 
-接下来在Activity的onCreate方法中会通过setContentView初始化DecorView,并将Activity的布局文件添加到DecorView的content布局中。在AppCompactActivity中还为DecorView设置了主题等布局。
+`mInstrumentation.callActivityOnCreate` 这行代码会通过Instrumentation来调用Activity的onCreate方法。代码如下：
+
+```java
+// Instrumentation.java
+
+public void callActivityOnCreate(Activity activity, Bundle icicle) {
+  	调用Activity的performCreate
+    activity.performCreate(icicle);
+    // ...
+}
+```
+
+
+
+```java
+// Activity.java 
+
+final void performCreate(Bundle icicle) {
+    performCreate(icicle, null);
+}
+
+final void performCreate(Bundle icicle, PersistableBundle persistentState) {
+		// ...
+  
+    if (persistentState != null) {
+        // 调用onCreate
+        onCreate(icicle, persistentState);
+    } else {
+        onCreate(icicle);
+    }
+  
+		// ...
+}
+```
+
+可以看到，最终会调用Activity的onCreate方法，我们在onCreeate方法中会通过setContentView初始化DecorView,并将Activity的布局文件添加到DecorView的content布局中。在AppCompactActivity中还为DecorView设置了主题等布局。
 
 #### （3）ViewRootImpl关联DecorView
 
-在handleResumeActivity中，通过WindowManager的实现类WindowManagerImpl的addView方法将DecorView添加到了Window，在addView方法中通过WindowManagerGlobal的实例去addView，并且会实例化一个ViewRootImpl,最后把DecorView传递给了ViewRootImpl的setView。ViewRootImpl是DecorView的管理者，负责View树的测量、布局、绘制，以及通过Choreographer来控制View的刷新。
+在handleResumeActivity中，通过WindowManager的实现类WindowManagerImpl的addView方法将DecorView添加到了Window，这里其实就是一个Window的添加的过程了。
 
-```
+```java
 // ActivityThread
 @Override
     public void handleResumeActivity(IBinder token, boolean finalStateRequest, boolean isForward,
@@ -103,53 +181,13 @@ Activity在ActivityThread的performLaunchActivity中创建，创建完成后会�
 }
 ```
 
-```
-// WindowManagerImpl
-@Override
-public void addView(@NonNull View view, @NonNull ViewGroup.LayoutParams params) {
-    applyDefaultToken(params);
-    mGlobal.addView(view, params, mContext.getDisplay(), mParentWindow);
-}
-```
+Window的添加过程参考：[WindowManagerService](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
 
-```
-public void addView(View view, ViewGroup.LayoutParams params,
-            Display display, Window parentWindow) {
+SurfaceFlinger申请Surface：[SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
 
-        // ... 省略无关代码
+### 2. ViewRootImpl与Choreographer
 
-        ViewRootImpl root;
-        View panelParentView = null;
-
-        synchronized (mLock) {
-            // 初始化ViewRootImpl
-            root = new ViewRootImpl(view.getContext(), display);
-
-            try {
-                // 将DocerView添加到ViewRootImpl
-                root.setView(view, wparams, panelParentView);
-            } catch (RuntimeException e) {
-            
-            }
-        }
-    }
-```
-
-#### （4）PhoneWindow与WindowManagerService建立联系
-
-WMS是所有Window窗口的管理者，负责Window的添加和删除、Surface的管理和事件派发等，因此在Activity中的PhoneWindow对象需要显示等操作，就必须与WMS交互才能进行。
-
-在ViewRootImpl的setView方法中，会调用requestLayout,并且通过WindowSession的addToDisplay与WMS进行交互。WMS会为每一个Window关联一个WindowStatus.
-
-#### （5）建立与 SurfaceFlinger 的连接
-
-SurfaceFlinger 主要是进行 Layer 的合成和渲染。
-
-在 WindowStatus 中，会创建 SurfaceSession，SurfaceSession 会在 Native 层构造一个 SurfaceComposerClient 对象，它是应用程序与 SurfaceFlinger 沟通的桥梁。
-
-#### （6）申请 Surface
-
-经过步骤四和步骤五之后，ViewRootImpl 与 WMS、SurfaceFlinger 都已经建立起连接，但此时 View 还没显示出来，我们知道，所有的 UI 最终都要通过 Surface 来显示，那么 Surface 是什么时候创建的呢？
+ViewRootImpl 与 WMS、SurfaceFlinger 建立起连接后，此时 View 还没显示出来，所有的 UI 最终都要通过 Surface 来显示，那么 Surface 是什么时候创建的呢？
 
 这就要回到前面所说的 ViewRootImpl 的 requestLayout 方法了，首先会 checkThread 检查是否是主线程，然后调用 scheduleTraversals 方法，scheduleTraversals 方法会先设置同步屏障，然后通过 Choreographer 类在下一帧到来时去执行 doTraversal 方法。简单来说，Choreographer 内部会接受来自 SurfaceFlinger 发出的 Vsync 垂直同步信号，这个信号周期一般是 16ms 左右。doTraversal 方法首先会先移除同步屏障，然后 performTraversals 真正进行 View 的绘制流程，即调用 performMeasure、performLayout、performDraw。不过在它们之前，会先调用 relayoutWindow 通过 WindowSession 与 WMS 进行交互，即把 Java 层创建的 Surface 与 Native 层的 Surface 关联起来。
 
@@ -211,7 +249,7 @@ SurfaceFlinger 主要是进行 Layer 的合成和渲染。
     }
 ```
 
-### 2.View及ViewGroup的绘制流程
+## 二、View绘制流程
 
 View的绘制是从performTraversals开始，进行测量、布局和绘制的流程。
 
@@ -301,9 +339,7 @@ MeasureSpec是有Parent的SpecMode与子View的LayoutParams共同确定的，其
 想获得size的话只需要只需要measureSpec与~MODE_TASK相与即可，如下图：
 ![在这里插入图片描述](https://img-blog.csdnimg.cn/img_convert/8efd96d45db0e23ffb73f2bb47ade95c.png#pic_center)
 
-
-
-#### （1）View的测量流程
+### 1. View的测量流程
 
 首先根据Window的宽高与LayoutParamters来生成MeasureSpec，然后执行performMeasure流程。performMeasure方法会去调用DecorView的measure方法，mesaure是一个final修饰的方法，开发者无法重写measure，在measure会进行一些公用的测量，然后会调用onMeasure，并将MeasureSpec传递给onMeasure.
 
@@ -370,12 +406,7 @@ public static int getDefaultSize(int size, int measureSpec) {
 
 由上述可以看出对于View的测量流程而言，其本身宽高直接受限于父View的 布局要求，举例来说，父View被限制宽度为40px,子View的最大宽度同样也需受限于这个数值。因此，在测量子View之时，子View必须已知父View的布局要求，这个 布局要求，  Android中通过使用 MeasureSpec 类来进行描述。
 
-
-
-
-
-
-####  （2）ViewGroup的测量流程
+### 2. ViewGroup的测量流程
 
 对于ViewGroup除了完成自身的测量外，还需要调用所有子元素的measure,各个子元素再递归执行测量。在ViewGroup是一个抽象类，它没有重写onMeasure方法，但提供了一个叫measureChildren的方法：
 
@@ -522,7 +553,7 @@ public static int resolveSizeAndState(int size, int measureSpec, int childMeasur
 }
 ```
 
-#### （3）View的布局流程
+### 3.View的布局流程
 
 Layout的作用是ViewGroup用来确定子元素的位置，当ViewGroup的位置被确定后，它在onLayout中会遍历所有子元素并调用其layout方法，在layout方法中onLayout方法又会被调用。layout方法确定View本身的位置，而onLayout方法会确定所有子元素的位置。
 
@@ -556,7 +587,7 @@ public void layout(int l, int t, int r, int b) {
 
 layout中首先会通过setFrame方法来设定View四个顶点的位置，View四个顶点的位置一旦确定那么View在父容器中的位置也就确定了。
 
-#### （4）ViewGroup中的onLayout
+###  4. ViewGroup中的onLayout
 
 在View确定自身位置后，接着调用onLayout方法，这个方法的用途是父View如容器确定子元素的位置。onLayout的具体实现和具体的布局有关，所以View和ViewGroup中都没有真正实现onLayout方法。以LinearLayout为例：
 
@@ -626,9 +657,7 @@ mRight = right;
 mBottom = bottom;
 ```
 
-
-
-#### （5）View的Draw过程
+### 5. View的Draw过程
 
 draw的过程是将View绘制到屏幕上，View的绘制过程遵循如下几步：
 
@@ -699,7 +728,7 @@ View绘制过程的传递是通过dispatchDraw来实现的，dispatchDraw会通�
 
 
 
-## 二、View绘制流程常见问题
+## 三、View绘制流程常见问题
 
 ### 1.View的getMeasureWidht与getWidth有什么区别?
 
@@ -725,14 +754,11 @@ invalidate()：该方法递归调用父View的invalidateChildInParent()方法，
 
 postInvalidate()：该方法功能和invalidate()一样，只是它可以在非UI线程中调用。一般说来需要重新布局就调用requestLayout()方法，需要重新绘制就调用invalidate()方法。
 
-
-
-
-
  [View 工作原理](https://github.com/Omooo/Android-Notes/blob/master/blogs/Android/View%20%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86.md)
 
 
  [反思|Android View机制设计与实现：测量流程](https://juejin.cn/post/6844903909320835080)
 
 
- [深入理解Android之View的绘制流程](
+ [深入理解Android之View的绘制流程](https://www.jianshu.com/p/060b5f68da79)
+
