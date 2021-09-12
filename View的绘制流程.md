@@ -482,7 +482,7 @@ public static int getChildMeasureSpec(int spec, int padding, int childDimension)
 
 #### （1）View的测量
 
-首先根据Window的宽高与LayoutParamters来生成MeasureSpec，然后执行performMeasure流程。performMeasure方法会去调用DecorView的measure方法，mesaure是一个final修饰的方法，开发者无法重写measure，在measure会进行一些公用的测量，然后会调用onMeasure，并将MeasureSpec传递给onMeasure.
+在ViewRootImpl中首先根据Window的宽高与DecorView的LayoutParamters来生成MeasureSpec，然后执行performMeasure流程。performMeasure方法会去调用DecorView的measure方法，mesaure是一个位于View中的final修饰的方法，开发者无法重写measure，在measure会进行一些公用的测量，然后会调用onMeasure，并将MeasureSpec传递给onMeasure.
 
 
 
@@ -507,7 +507,7 @@ public final void measure(int widthMeasureSpec, int heightMeasureSpec) {
 }
 ```
 
-而onMeasure的逻辑也非常简单，仅仅是设置了View的默认大小
+而onMeasure的逻辑也非常简单，仅仅是设置了View的默认大小，代码如下：
 
 ```java
 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -516,7 +516,7 @@ protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
 }
 ```
 
-getSuggestedMinimumWidth/Height会查看是否给View设置了背景和最小宽高，然后取最大值作为建议宽高
+getSuggestedMinimumWidth/Height会查看是否给View设置了背景和最小宽高，然后取最大值作为建议宽高，getSuggestedMinimumWidth代码如下：
 
 ```java
 protected int getSuggestedMinimumWidth() {
@@ -549,44 +549,13 @@ public static int getDefaultSize(int size, int measureSpec) {
 
 #### （2）ViewGroup的测量
 
-对于ViewGroup除了完成自身的测量外，还需要调用所有子元素的measure,各个子元素再递归执行测量。在ViewGroup是一个抽象类，它没有重写onMeasure方法，但提供了一个叫measureChildren的方法：
+对于ViewGroup除了完成自身的测量外，还需要调用所有子元素的measure,各个子元素再递归执行测量。ViewGroup是一个抽象类，它没有重写onMeasure方法。也就是说ViewGroup中并没有实质的测量流程，具体的实现是在其子类中，因为子类需要根据自己的特性来进行测量。
+
+下面以LinearLayout的竖直布局为例：
 
 ```java
-// ViewGroup
-protected void measureChildren(int widthMeasureSpec, int heightMeasureSpec) {
-    final int size = mChildrenCount;
-    final View[] children = mChildren;
-    for (int i = 0; i < size; ++i) {
-        final View child = children[i];
-        if ((child.mViewFlags & VISIBILITY_MASK) != GONE) {
-            measureChild(child, widthMeasureSpec, heightMeasureSpec);
-        }
-    }
-}
+// LinearLayout.java
 
-```
-
-从代码中看到，ViewGroup会对每一个子元素进行Measure。measureChild的方法如下：
-
-```java
-protected void measureChild(View child, int parentWidthMeasureSpec,
-        int parentHeightMeasureSpec) {
-    final LayoutParams lp = child.getLayoutParams();
-
-    final int childWidthMeasureSpec = getChildMeasureSpec(parentWidthMeasureSpec,
-            mPaddingLeft + mPaddingRight, lp.width);
-    final int childHeightMeasureSpec = getChildMeasureSpec(parentHeightMeasureSpec,
-            mPaddingTop + mPaddingBottom, lp.height);
-
-    child.measure(childWidthMeasureSpec, childHeightMeasureSpec);
-}
-```
-
-mesaureChild中取出子元素的LayoutParams然后通过getChildMeasureSpec来创建子元素的MeasureSpec，接着将MeasureSpec传递个子View进行测量。
-
-ViewGroup中并没有实质的测量流程，具体的实现是在其子类中，因为子类需要根据自己的特性来进行测量。以LinearLayout的竖直布局为例：
-
-```java
 @Override
 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
     if (mOrientation == VERTICAL) {
@@ -600,24 +569,22 @@ protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
 measureVertical方法中的一部分代码：
 
 ```java
-// LinearLayout
+// LinearLayout.java
+
 void measureVertical(int widthMeasureSpec, int heightMeasureSpec) {
     // ...
+    // 遍历所有子View
     for (int i = 0; i < count; ++i) {
           final View child = getVirtualChildAt(i);
+          // 先测量子View
           measureChildBeforeLayout(child, i, widthMeasureSpec, 0,
                   heightMeasureSpec, usedHeight);
-
+					// 完成子View的测量后便可以拿到子View的高度
           final int childHeight = child.getMeasuredHeight();
-          if (useExcessSpace) {
-              // Restore the original height and record how much space
-              // we've allocated to excess-only children so that we can
-              // match the behavior of EXACTLY measurement.
-              lp.height = 0;
-              consumedExcessSpace += childHeight;
-          }
+					// ...
 
           final int totalLength = mTotalLength;
+      		// 计算所有子View的高度之和
           mTotalLength = Math.max(totalLength, totalLength + childHeight + lp.topMargin +
                  lp.bottomMargin + getNextLocationOffset(child));
 
@@ -626,8 +593,10 @@ void measureVertical(int widthMeasureSpec, int heightMeasureSpec) {
           }
     }
   
-    // 测量所有子View的总大小在加上上下padding，确定自身的高度。
+    // 测量所有子View的总大小再加上上下padding，确定自身的高度。
     mTotalLength += mPaddingTop + mPaddingBottom; 
+    // 将测量出的高度赋值给heightSize
+    int heightSize = mTotalLength;
     heightSize = Math.max(heightSize, getSuggestedMinimumHeight());
 
     int heightSizeAndState = resolveSizeAndState(heightSize, heightMeasureSpec, 0);
@@ -640,7 +609,14 @@ void measureVertical(int widthMeasureSpec, int heightMeasureSpec) {
                 heightSizeAndState);
 }  
 
-// LinearLayout
+```
+
+可以看到在LinearLayout测量竖直布局时会首先遍历所有的子View，然后调用measureChildBeforeLayout对子View进行测量。并将测量子View的高度累加存储在mTotalLength中。测量完毕后将测量最终高度加上上下padding作为测量值并最终通过setMeasuredDimension方法来设置自身高度。
+
+measureChildBeforeLayout方法中最终会调用child的measure方法来进行子View的测量，代码如下：
+
+```java
+// LinearLayout.java
 void measureChildBeforeLayout(View child, int childIndex,
         int widthMeasureSpec, int totalWidth, int heightMeasureSpec,
             int totalHeight) {
@@ -650,24 +626,24 @@ void measureChildBeforeLayout(View child, int childIndex,
 
 // ViewGroup
 protected void measureChildWithMargins(View child,
-        int parentWidthMeasureSpec, int widthUsed,
-        int parentHeightMeasureSpec, int heightUsed) {
+    int parentWidthMeasureSpec, int widthUsed,
+    int parentHeightMeasureSpec, int heightUsed) {
     final MarginLayoutParams lp = (MarginLayoutParams) child.getLayoutParams();
 
     final int childWidthMeasureSpec = getChildMeasureSpec(parentWidthMeasureSpec,
-            mPaddingLeft + mPaddingRight + lp.leftMargin + lp.rightMargin
-                    + widthUsed, lp.width);
+        mPaddingLeft + mPaddingRight + lp.leftMargin + lp.rightMargin
+            + widthUsed, lp.width);
     final int childHeightMeasureSpec = getChildMeasureSpec(parentHeightMeasureSpec,
-            mPaddingTop + mPaddingBottom + lp.topMargin + lp.bottomMargin
-                    + heightUsed, lp.height);
+        mPaddingTop + mPaddingBottom + lp.topMargin + lp.bottomMargin
+            + heightUsed, lp.height);
 
     child.measure(childWidthMeasureSpec, childHeightMeasureSpec);
 }
-
-
 ```
 
-遍历所有的子View，然后调用measureChildBeforeLayout对子View进行测量。并将测量子View的高度累加存储在mTotalLength中。测量完毕后将测量最终高度加上上下padding作为测量值来设置自身高度。当然，这里自身高度跟LinearLayout的高度参数也有关系，即可能是match_parent/wrap_content或者是固定值。而这是通过resolveSizeAndState方法实现的：
+子View可能是ViewGroup也可能是一个View，measure中会调用onMeausre，如果子View是ViewGroup，那么则又会通过其自身的特性遍历自身所有子View并最终确定自身宽高，如果是View，那么直接通过onMeasure就能确定自身的大小。
+
+最后，LinearLayout最终高度跟LinearLayout自身设置的的高度参数也有关系，即可能是match_parent/wrap_content或者是固定值。所以，在最终通过resolveSizeAndState方法来最终确定自身的高度：
 
 ```java
 // View
@@ -694,48 +670,98 @@ public static int resolveSizeAndState(int size, int measureSpec, int childMeasur
 }
 ```
 
+总结一下，View的测量流程是一个自上而下发起的测量过程，ViewGroup会遍历所有子View，并计算子View的大小，然后根据子View的大小自下而上最终确定出自身的大小。其实是一个典型的递归流程。
 
+### 3. View的布局流程
 
-### 3.View的布局流程
-
-Layout的作用是ViewGroup用来确定子元素的位置，当ViewGroup的位置被确定后，它在onLayout中会遍历所有子元素并调用其layout方法，在layout方法中onLayout方法又会被调用。layout方法确定View本身的位置，而onLayout方法会确定所有子元素的位置。
-
-#### （1）View中的布局
+完成View的测量流程后，在performTraversals方法中接着会调用performLayout方法，开始View的布局流程，简化代码如下：
 
 ```java
-// 伪代码实现
-public void layout(int l, int t, int r, int b) {
-  // 1.决定是否需要重新进行测量流程（onMeasure）
-  if(needMeasureBeforeLayout) {
-    onMeasure(mOldWidthMeasureSpec, mOldHeightMeasureSpec)
-  }
+private void performLayout(WindowManager.LayoutParams lp, int desiredWindowWidth,
+        int desiredWindowHeight) {
 
-  // 先将之前的位置信息进行保存
-  int oldL = mLeft;
-  int oldT = mTop;
-  int oldB = mBottom;
-  int oldR = mRight;
-  // 2.将自身所在的位置信息进行保存；
-  // 3.判断本次布局流程是否引发了布局的改变；
-  boolean changed = setFrame(l, t, r, b);
-
-  if (changed) {
-    // 4.若布局发生了改变，令所有子控件重新布局；
-    onLayout(changed, l, t, r, b);
-    // 5.若布局发生了改变，通知所有观察布局改变的监听发送通知
-    mOnLayoutChangeListener.onLayoutChange(this, l, t, r, b, oldL, oldT, oldR, oldB);
-  }
+    final View host = mView;
+		// ...
+    host.layout(0, 0, host.getMeasuredWidth(), host.getMeasuredHeight());
 }
 ```
 
-layout中首先会通过setFrame方法来设定View四个顶点的位置，View四个顶点的位置一旦确定那么View在父容器中的位置也就确定了。
+performLayout中调用了DecorView的layout方法，layout方法同样位于View中，ViewGroup没有重写这个方法。
+
+#### （1）View中的布局
+
+View的layout简化后代码如下：
+
+```java
+// View.java
+
+public void layout(int l, int t, int r, int b) {
+    if ((mPrivateFlags3 & PFLAG3_MEASURE_NEEDED_BEFORE_LAYOUT) != 0) {
+        onMeasure(mOldWidthMeasureSpec, mOldHeightMeasureSpec);
+        mPrivateFlags3 &= ~PFLAG3_MEASURE_NEEDED_BEFORE_LAYOUT;
+    }
+    // 先将之前的位置信息进行保存
+    int oldL = mLeft;
+    int oldT = mTop;
+    int oldB = mBottom;
+    int oldR = mRight;
+    // 通过setFrame确定自身位置，返回值表示本次布局流程是否引发了布局的改变；
+    boolean changed = isLayoutModeOptical(mParent) ?
+            setOpticalFrame(l, t, r, b) : setFrame(l, t, r, b);
+    // 如果布局改变了，并且设置了PFLAG_LAYOUT_REQUIRED的标记，则会调用onLayout布局子View
+    if (changed || (mPrivateFlags & PFLAG_LAYOUT_REQUIRED) == PFLAG_LAYOUT_REQUIRED) {
+        onLayout(changed, l, t, r, b);
+
+        if (shouldDrawRoundScrollbar()) {
+            if(mRoundScrollbarRenderer == null) {
+                mRoundScrollbarRenderer = new RoundScrollbarRenderer(this);
+            }
+        } else {
+            mRoundScrollbarRenderer = null;
+        }
+				// 删除PFLAG_LAYOUT_REQUIRED标记位
+        mPrivateFlags &= ~PFLAG_LAYOUT_REQUIRED;
+
+        ListenerInfo li = mListenerInfo;
+        if (li != null && li.mOnLayoutChangeListeners != null) {
+            ArrayList<OnLayoutChangeListener> listenersCopy =
+                    (ArrayList<OnLayoutChangeListener>)li.mOnLayoutChangeListeners.clone();
+            int numListeners = listenersCopy.size();
+            for (int i = 0; i < numListeners; ++i) {
+                listenersCopy.get(i).onLayoutChange(this, l, t, r, b, oldL, oldT, oldR, oldB);
+            }
+        }
+    }
+
+    final boolean wasLayoutValid = isLayoutValid();
+    // 删除PFLAG_LAYOUT_REQUIRED标记位
+    mPrivateFlags &= ~PFLAG_FORCE_LAYOUT;
+    // 添加已经Layout的标记，留给后续draw流程判断
+    mPrivateFlags3 |= PFLAG3_IS_LAID_OUT;
+    // ...
+}
+```
+
+
+
+layout中首先会通过setFrame方法来设定View四个顶点的位置，View四个顶点的位置一旦确定那么View在父容器中的位置也就确定了。setFrame会返回一个boolean值，表示布局是否发生了改变。接下来的代码会根据是否改变或者设置了PFLAG_LAYOUT_REQUIRED标记来决定是否要布局子View。
+
+PFLAG_LAYOUT_REQUIRED这个标记是在调用View的requestLayout的时候添加上去的。requestLayout通过Parent一直调用到ViewRootImpl的requestLayout，等到Vsync到来的时候就会发起View的绘制流程，执行测量、布局、和绘制的过程。这个时候，只有判断有PFLAG_LAYOUT_REQUIRED标记才会真正走这个绘制流程。
+
+综上，layout方法会首先通过setFrame确定自身位置，然后根据自身位置是否改变以及PFLAG_LAYOUT_REQUIRED标记来决定是否调用onLayout重新布局子View。这里的View可能是一个View，也可能是一个ViewGroup。
+
+- 如果是View由于View的onLayout是一个空方法，那么确定自身位置后布局流程便结束了。
+- 如果是一个ViewGroup，那么在通过setFrame确定自身位置后，还会通过onLayout来布局子View，onLayout方法会确定所有子元素的位置。
 
 #### （2）ViewGroup中的布局
 
-在View确定自身位置后，接着调用onLayout方法，这个方法的用途是父View如容器确定子元素的位置。onLayout的具体实现和具体的布局有关，所以View和ViewGroup中都没有真正实现onLayout方法。以LinearLayout为例：
+在ViewGroup确定自身位置后，如果自身位置发生了改变，或者有PFLAG_LAYOUT_REQUIRED的标记，那么就会调用onLayout方法，onLayout方法中会遍历所有子View并确定子View的位置。
+
+onLayout的具体实现和具体的布局有关，所以ViewGroup中并没有实现onLayout方法。具体的实现则是根据ViewGroup的自身特性来实现不同的布局，以LinearLayout为例：
 
 ```java
-// LinearLayout
+// LinearLayout.java
+
 @Override
 protected void onLayout(boolean changed, int l, int t, int r, int b) {
     if (mOrientation == VERTICAL) {
@@ -746,33 +772,35 @@ protected void onLayout(boolean changed, int l, int t, int r, int b) {
 }
 ```
 
-以竖直布局为例，来看layoutVertical方法
+仍然以竖直布局为例，来看layoutVertical方法
 
 ```java
 void layoutVertical(int left, int top, int right, int bottom) {
 	
     // ...
-  
+    // 获取所有子View的个数
     final int count = getVirtualChildCount();
-
+    // 遍历所有子View
     for (int i = 0; i < count; i++) {
         final View child = getVirtualChildAt(i);
         if (child == null) {
             childTop += measureNullChild(i);
-        } else if (child.getVisibility() != GONE) {
+        } else if (child.getVisibility() != GONE) { // 排除GONE的情况
+            // 获取子View的宽高
             final int childWidth = child.getMeasuredWidth();
             final int childHeight = child.getMeasuredHeight();
-
+            // 获取子View的LayoutParams参数
             final LinearLayout.LayoutParams lp =
                     (LinearLayout.LayoutParams) child.getLayoutParams();
 
             // ...
-
+            // 如果给LinearLayout设置了Divider，则需要加上Divider的高度
             if (hasDividerBeforeChildAt(i)) {
                 childTop += mDividerHeight;
             }
-
+            
             childTop += lp.topMargin;
+            // 设置子View的位置
             setChildFrame(child, childLeft, childTop + getLocationOffset(child),
                     childWidth, childHeight);
             childTop += childHeight + lp.bottomMargin + getNextLocationOffset(child);
@@ -783,7 +811,9 @@ void layoutVertical(int left, int top, int right, int bottom) {
 }
 ```
 
-在这里该方法会遍历所有子元素并调用setChildFrame方法来为子元素指定对应的位置，其中childTop会逐步增大，意味着后边的子元素会被放在靠下的位置。这刚好是竖直方向LinearLayout的特性。至于setChildFrame仅仅是调用了子元素的layout方法而已，这样父元素在layout方法中完成自己的定位后，就通过onLayout方法调用子元素的layout方法，子元素又会通过自己的layout方法来确定自己的位置，这样一层一层的传递下去就完成了整个View树的layout过程。setFrameLayout代码如下：
+这个方法会遍历所有子元素并调用setChildFrame方法来为子元素指定对应的位置，其中childTop会逐步增大，意味着后边的子元素会被放在靠下的位置。这刚好是竖直方向LinearLayout的特性。
+
+至于setChildFrame仅仅是调用了子元素的layout方法而已，这样父元素在layout方法中完成自己的定位后，就通过onLayout方法调用子元素的layout方法，子元素又会通过自己的layout方法来确定自己的位置，这样一层一层的传递下去就完成了整个View树的layout过程。setFrameLayout代码如下：
 
 ```Java
 private void setChildFrame(View child, int left, int top, int width, int height) {
@@ -791,14 +821,7 @@ private void setChildFrame(View child, int left, int top, int width, int height)
 }
 ```
 
-setFrame中的width和height就是子元素的测量宽高。而在layout方法中会通过setFrame取设置子元素四个顶点的位置，在setFrame中有如下赋值语句，这样一来子元素的位置就确定了：
-
-```java
-mLeft = left;
-mTop = top;
-mRight = right;
-mBottom = bottom;
-```
+总的来看，layout的过程也是一个子上而下的过程，父View通过setFrame先确定自身的位置，然后遍历所有子View，并执行子View的布局流程，子View中亦是先确定自身的位置，然后逐个执行所有子View，直到整个View树布局完成。
 
 ### 4. View的绘制流程
 
@@ -806,7 +829,7 @@ draw的过程是将View绘制到屏幕上，View的绘制过程遵循如下几�
 
 - 绘制背景 drawBackground(canvas)
 - 绘制自己（onDraw)
-- 绘制child(dispatchDraw)
+- 绘制子View(dispatchDraw)
 - 绘制装饰(onDrawScrollBars)
 
 ```java
@@ -826,9 +849,8 @@ public void draw(Canvas canvas) {
      *      6. Draw decorations (scrollbars for instance)
      */
 
-    // Step 1, draw the background, if needed
     int saveCount;
-
+    // Step 1, 绘制背景
     drawBackground(canvas);
 
     // skip step 2 & 5 if possible (common case)
@@ -836,10 +858,10 @@ public void draw(Canvas canvas) {
     boolean horizontalEdges = (viewFlags & FADING_EDGE_HORIZONTAL) != 0;
     boolean verticalEdges = (viewFlags & FADING_EDGE_VERTICAL) != 0;
     if (!verticalEdges && !horizontalEdges) {
-        // Step 3, draw the content
+        // Step 3, 调用onDraw，绘制自身
         onDraw(canvas);
 
-        // Step 4, draw the children
+        // Step 4, 调用dispatchDraw绘制子View
         dispatchDraw(canvas);
 
         drawAutofilledHighlight(canvas);
@@ -849,7 +871,7 @@ public void draw(Canvas canvas) {
             mOverlay.getOverlayView().dispatchDraw(canvas);
         }
 
-        // Step 6, draw decorations (foreground, scrollbars)
+        // Step 6, 绘制装饰
         onDrawForeground(canvas);
 
         // Step 7, draw the default focus highlight
@@ -867,7 +889,7 @@ public void draw(Canvas canvas) {
 }
 ```
 
-View绘制过程的传递是通过dispatchDraw来实现的，dispatchDraw会通过遍历所有子元素的draw方法，如此draw事件就一层一层的
+View绘制过程的传递是通过dispatchDraw来实现的，dispatchDraw会通过遍历所有子元素的draw方法，如此draw事件就一层一层的传递下去，直到整个View树都完成了绘制。
 
 
 
