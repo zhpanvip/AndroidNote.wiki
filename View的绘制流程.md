@@ -40,33 +40,33 @@ private Activity performLaunchActivity(ActivityClientRecord r, Intent customInte
 
         Activity activity = null;
         // ...
-   			// 通过Instrumentation实例化Activity
+        // 通过Instrumentation实例化Activity
         activity = mInstrumentation.newActivity(
-                cl, component.getClassName(), r.intent);
+        cl, component.getClassName(), r.intent);
 
         try {
-            Application app = r.packageInfo.makeApplication(false, mInstrumentation);
-						// 执行Activity的attach方法
-            activity.attach(appContext, this, getInstrumentation(), r.token,
-                        r.ident, app, r.intent, r.activityInfo, title, r.parent,
-                        r.embeddedID, r.lastNonConfigurationInstances, config,
-                        r.referrer, r.voiceInteractor, window, r.configCallback,
-                        r.assistToken);
-								// ... 
-          
-                // 调用Activity的onCreate方法
-                if (r.isPersistable()) {
-                    mInstrumentation.callActivityOnCreate(activity, r.state, r.persistentState);
-                } else {
-                    mInstrumentation.callActivityOnCreate(activity, r.state);
-                }
-            }
-            r.setState(ON_CREATE);
-        } 
-				// ...
+        Application app = r.packageInfo.makeApplication(false, mInstrumentation);
+        // 执行Activity的attach方法
+        activity.attach(appContext, this, getInstrumentation(), r.token,
+        r.ident, app, r.intent, r.activityInfo, title, r.parent,
+        r.embeddedID, r.lastNonConfigurationInstances, config,
+        r.referrer, r.voiceInteractor, window, r.configCallback,
+        r.assistToken);
+        // ... 
+
+        // 调用Activity的onCreate方法
+        if (r.isPersistable()) {
+        mInstrumentation.callActivityOnCreate(activity, r.state, r.persistentState);
+        } else {
+        mInstrumentation.callActivityOnCreate(activity, r.state);
+        }
+        }
+        r.setState(ON_CREATE);
+        }
+        // ...
 
         return activity;
-    }
+        }
 ```
 
 #### （1）PhoneWindow关联WindowManager
@@ -96,12 +96,12 @@ Activity的attach方法中首先实例化了一个PhoneWindow，然后调用Phon
 // Window#setWindowManager()：
 public void setWindowManager(WindowManager wm, IBinder appToken, String appName,
         boolean hardwareAccelerated) {
-    //...
-    if (wm == null) {
+        //...
+        if (wm == null) {
         wm = (WindowManager)mContext.getSystemService(Context.WINDOW_SERVICE);
-    }
-    mWindowManager = ((WindowManagerImpl)wm).createLocalWindowManager(this);
-}
+        }
+        mWindowManager = ((WindowManagerImpl)wm).createLocalWindowManager(this);
+        }
 ```
 
 这里就是保证会创建一个WindowManagerImpl，并赋值给PhoneWindow的成员变量mWindowManager。WindowManagerImpl这个类在WMS中已经多次见到。
@@ -114,28 +114,28 @@ public void setWindowManager(WindowManager wm, IBinder appToken, String appName,
 // Instrumentation.java
 
 public void callActivityOnCreate(Activity activity, Bundle icicle) {
-  	调用Activity的performCreate
-    activity.performCreate(icicle);
-    // ...
-}
+        调用Activity的performCreate
+        activity.performCreate(icicle);
+        // ...
+        }
 // Activity.java 
 
 final void performCreate(Bundle icicle) {
-    performCreate(icicle, null);
-}
+        performCreate(icicle, null);
+        }
 
 final void performCreate(Bundle icicle, PersistableBundle persistentState) {
-		// ...
-  
-    if (persistentState != null) {
+        // ...
+
+        if (persistentState != null) {
         // 调用onCreate
         onCreate(icicle, persistentState);
-    } else {
+        } else {
         onCreate(icicle);
-    }
-  
-		// ...
-}
+        }
+
+        // ...
+        }
 ```
 
 可以看到，最终会调用Activity的onCreate方法，我们在onCreeate方法中会通过setContentView初始化DecorView,并将Activity的布局文件添加到DecorView的content布局中。在AppCompactActivity中还为DecorView设置了主题等布局。
@@ -147,27 +147,27 @@ final void performCreate(Bundle icicle, PersistableBundle persistentState) {
 ```java
 // ActivityThread
 @Override
-    public void handleResumeActivity(IBinder token, boolean finalStateRequest, boolean isForward,
-            String reason) {
+public void handleResumeActivity(IBinder token, boolean finalStateRequest, boolean isForward,
+        String reason) {
 
-        // ... 省略无关代码
+// ... 省略无关代码
 
-        final Activity a = r.activity;
+final Activity a = r.activity;
         if (r.window == null && !a.mFinished && willBeVisible) {
-            r.window = r.activity.getWindow();
-            View decor = r.window.getDecorView();
-            ViewManager wm = a.getWindowManager();
-            WindowManager.LayoutParams l = r.window.getAttributes();
-            if (!a.mWindowAdded) {
-                a.mWindowAdded = true;
-                // 此处调用WindowManagerImpl的addView将DecorView添加到了WindowManagerImpl中
-                wm.addView(decor, l);
-            } else {           
-                a.onWindowAttributesChanged(l);
-            }
-    }
-   // ... 省略无关代码
-}
+        r.window = r.activity.getWindow();
+        View decor = r.window.getDecorView();
+        ViewManager wm = a.getWindowManager();
+        WindowManager.LayoutParams l = r.window.getAttributes();
+        if (!a.mWindowAdded) {
+        a.mWindowAdded = true;
+        // 此处调用WindowManagerImpl的addView将DecorView添加到了WindowManagerImpl中
+        wm.addView(decor, l);
+        } else {
+        a.onWindowAttributesChanged(l);
+        }
+        }
+        // ... 省略无关代码
+        }
 ```
 
 Window的添加过程参考：[WindowManagerService](https://github.com/zhpanvip/AndroidNote/wiki/WMS核心分析)
@@ -187,64 +187,64 @@ ViewRootImpl 与 WMS、SurfaceFlinger 建立起连接后，此时 View 还没显
 ```java
 // ViewRootImpl.java
 
-    @Override
-    public void requestLayout() {
+@Override
+public void requestLayout() {
         if (!mHandlingLayoutInLayoutRequest) {
-            // 检查是否是在主线程中，如果不是主线程则直接抛出异常
-            checkThread();
-            // mLayoutRequested标记设置为true，在同一个Vsync周期内，执行多次requestLayout的流程
-            mLayoutRequested = true;
-            scheduleTraversals();
+        // 检查是否是在主线程中，如果不是主线程则直接抛出异常
+        checkThread();
+        // mLayoutRequested标记设置为true，在同一个Vsync周期内，执行多次requestLayout的流程
+        mLayoutRequested = true;
+        scheduleTraversals();
         }
-    }
+        }
 ```
 
 scheduleTraversals方法中会发出一个同步屏障消息，并且将这次requestLayout请求放到TraversalRunnable的run方法中。然后通过Choreographer将TraversalRunnable发送出去，代码如下:
 
 ```java
     final TraversalRunnable mTraversalRunnable = new TraversalRunnable();
-    @UnsupportedAppUsage
+@UnsupportedAppUsage
     void scheduleTraversals() {
-        if (!mTraversalScheduled) {
+            if (!mTraversalScheduled) {
             mTraversalScheduled = true;
             // 通过Handler发送同步屏障阻塞同步消息
             mTraversalBarrier = mHandler.getLooper().getQueue().postSyncBarrier();
             // 通过Choreographer发出一个mTraversalRunnable，会在这里执行
             mChoreographer.postCallback(
-                    Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
-						// ...
-        }
-    }
+            Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
+            // ...
+            }
+            }
 ```
 
 Choreographer会通过FrameDisplayEventReceiver监听Vsync信号，等到Vsync到来时变化回调FrameDisplayEventReceiver的onVsync方法。并最终执行Choreographer中的doFrame方法,这个方法里边会去统计帧绘制的时间、真绘制信息、以及回调Callback,在ScheduleCallback中最终执行了TraversalRunnable的run方法。
 
 ```java
 final class TraversalRunnable implements Runnable {
-    @Override
-    public void run() {
-        doTraversal();
-    }
+   @Override
+   public void run() {
+      doTraversal();
+   }
 }
 
-void doTraversal() {
-    if (mTraversalScheduled) {
-        mTraversalScheduled = false;
-        // 移除同步屏障
-        mHandler.getLooper().getQueue().removeSyncBarrier(mTraversalBarrier);
+   void doTraversal() {
+      if (mTraversalScheduled) {
+         mTraversalScheduled = false;
+         // 移除同步屏障
+         mHandler.getLooper().getQueue().removeSyncBarrier(mTraversalBarrier);
 
-        if (mProfile) {
+         if (mProfile) {
             Debug.startMethodTracing("ViewAncestor");
-        }
-        //  通过该方法开启View的绘制流程，会调用performMeasure方法、performLayout方法和performDraw方法。
-        performTraversals();
+         }
+         //  通过该方法开启View的绘制流程，会调用performMeasure方法、performLayout方法和performDraw方法。
+         performTraversals();
 
-        if (mProfile) {
+         if (mProfile) {
             Debug.stopMethodTracing();
             mProfile = false;
-        }
-    }
-}
+         }
+      }
+   }
 ```
 
 TraversalRunnable的run方法执行了doTraversal。doTraversal方法中会首先将同步屏障移除，然后调用performTraversals方法开启View的绘制流程。
@@ -258,24 +258,24 @@ performTraversals方法中会依次执行performMeasure、performLayout和perfor
 ```java
 // ViewRootImpl
 private void performTraversals() {
-     // 根据Window的宽高与DecorView的LayoutParams来计算DecorView的MeasureSpec
-     int childWidthMeasureSpec = getRootMeasureSpec(mWidth, lp.width);
-     int childHeightMeasureSpec = getRootMeasureSpec(mHeight, lp.height);
-  
-     // ...
-  
-    //measur过程
-    performMeasure(childWidthMeasureSpec, childHeightMeasureSpec);
-  
-    // ...
-  
-    //layout过程
-    performLayout(lp, desiredWindowWidth, desiredWindowHeight);
-    // ...
-  
-    //draw过程
-    performDraw();
-}
+        // 根据Window的宽高与DecorView的LayoutParams来计算DecorView的MeasureSpec
+        int childWidthMeasureSpec = getRootMeasureSpec(mWidth, lp.width);
+        int childHeightMeasureSpec = getRootMeasureSpec(mHeight, lp.height);
+
+        // ...
+
+        //measur过程
+        performMeasure(childWidthMeasureSpec, childHeightMeasureSpec);
+
+        // ...
+
+        //layout过程
+        performLayout(lp, desiredWindowWidth, desiredWindowHeight);
+        // ...
+
+        //draw过程
+        performDraw();
+        }
 ```
 
 
@@ -290,42 +290,42 @@ MeasureSpec类中主要是对MeasureSpec的int值进行打包和拆包的逻辑�
 // View#MeasureSpec
 
 public static class MeasureSpec {
-    private static final int MODE_SHIFT = 30;
-    private static final int MODE_MASK  = 0x3 << MODE_SHIFT;
+   private static final int MODE_SHIFT = 30;
+   private static final int MODE_MASK  = 0x3 << MODE_SHIFT;
 
-    @IntDef({UNSPECIFIED, EXACTLY, AT_MOST})
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface MeasureSpecMode {}
+   @IntDef({UNSPECIFIED, EXACTLY, AT_MOST})
+   @Retention(RetentionPolicy.SOURCE)
+   public @interface MeasureSpecMode {}
 
-    public static final int UNSPECIFIED = 0 << MODE_SHIFT;
+   public static final int UNSPECIFIED = 0 << MODE_SHIFT;
 
-    public static final int EXACTLY     = 1 << MODE_SHIFT;
+   public static final int EXACTLY     = 1 << MODE_SHIFT;
 
-    public static final int AT_MOST     = 2 << MODE_SHIFT;
+   public static final int AT_MOST     = 2 << MODE_SHIFT;
 
-  	// 将size与mode打包到一个int中
-    public static int makeMeasureSpec( int size, int mode) {
-        if (sUseBrokenMakeMeasureSpec) {
-            return size + mode;
-        } else {
-            return (size & ~MODE_MASK) | (mode & MODE_MASK);
-        }
-    }
+   // 将size与mode打包到一个int中
+   public static int makeMeasureSpec( int size, int mode) {
+      if (sUseBrokenMakeMeasureSpec) {
+         return size + mode;
+      } else {
+         return (size & ~MODE_MASK) | (mode & MODE_MASK);
+      }
+   }
 
-    /**
-     * 从MeasureSpec的int值中解析出mode
-     */
-    @MeasureSpecMode
-    public static int getMode(int measureSpec) {
-        //noinspection ResourceType
-        return (measureSpec & MODE_MASK);
-    }
-		/**
-		 * 从MeasureSpec的int值中解析出size
-		 */
-    public static int getSize(int measureSpec) {
-        return (measureSpec & ~MODE_MASK);
-    }
+   /**
+    * 从MeasureSpec的int值中解析出mode
+    */
+   @MeasureSpecMode
+   public static int getMode(int measureSpec) {
+      //noinspection ResourceType
+      return (measureSpec & MODE_MASK);
+   }
+   /**
+    * 从MeasureSpec的int值中解析出size
+    */
+   public static int getSize(int measureSpec) {
+      return (measureSpec & ~MODE_MASK);
+   }
 
 }
 ```
@@ -333,7 +333,7 @@ public static class MeasureSpec {
 其中测量模式表示控件对应的宽高模式：
 
 - **UNSPECIFIED**：父容器不对View做任何限制，要多大就多大，这种情况一般用于系统内部，表示一种测量状态。
- - **EXACTLY**：父容器已经检测出View所需要的 精确大小，这个时候View的最终大小就是SpecSize所指定的值。对应LayoutParams中的MATCH_PARENT和具体的数值两种模式。
+- **EXACTLY**：父容器已经检测出View所需要的 精确大小，这个时候View的最终大小就是SpecSize所指定的值。对应LayoutParams中的MATCH_PARENT和具体的数值两种模式。
 - **AT_MOST**：父容器制定了一个可用大小的SpecSize，View的大小不能大于这个值。具体是什么值还要看不同的View的具体表现。对应LayoutParams中的WRAP_CONTENT。
 
 
@@ -343,25 +343,25 @@ performTraversals方法中首先通过getRootMeasureSpec根据Window的宽高与
 ```java
 // ViewRootImpl
 private static int getRootMeasureSpec(int windowSize, int rootDimension) {
-    int measureSpec;
-    switch (rootDimension) {
-		// MATCH_PARENT对应EXACTLY模式    
-    case ViewGroup.LayoutParams.MATCH_PARENT:
+        int measureSpec;
+        switch (rootDimension) {
+        // MATCH_PARENT对应EXACTLY模式    
+        case ViewGroup.LayoutParams.MATCH_PARENT:
         // 将windowSize值与MeasureSpec.EXACTLY打包成一个int值MeasureSpec
         measureSpec = MeasureSpec.makeMeasureSpec(windowSize, MeasureSpec.EXACTLY);
         break;
-    // WRAP_CONTENT对应AT_MOST模式    
-    case ViewGroup.LayoutParams.WRAP_CONTENT:
+        // WRAP_CONTENT对应AT_MOST模式    
+        case ViewGroup.LayoutParams.WRAP_CONTENT:
         // 将windowSize值与MeasureSpec.AT_MOST打包成一个int值MeasureSpec
         measureSpec = MeasureSpec.makeMeasureSpec(windowSize, MeasureSpec.AT_MOST);
         break;
-    default:
+default:
         // 将DecorView的具体宽高值与MeasureSpec.EXACTLY打包成一个int值MeasureSpec
         measureSpec = MeasureSpec.makeMeasureSpec(rootDimension, MeasureSpec.EXACTLY);
         break;
-    }
-    return measureSpec;
-}
+        }
+        return measureSpec;
+        }
 ```
 
 - LayoutParams.MATCH_PARENT：精确模式，大小就是窗口的大小
@@ -375,94 +375,94 @@ private static int getRootMeasureSpec(int windowSize, int rootDimension) {
 
 protected void measureChild(View child, int parentWidthMeasureSpec,
         int parentHeightMeasureSpec) {
-    final LayoutParams lp = child.getLayoutParams();
-		// 计算子View Width的MeasureSpec
-    final int childWidthMeasureSpec = getChildMeasureSpec(parentWidthMeasureSpec,
-            mPaddingLeft + mPaddingRight, lp.width);
-    // 计算子View Height的MeasureSpec
-    final int childHeightMeasureSpec = getChildMeasureSpec(parentHeightMeasureSpec,
-            mPaddingTop + mPaddingBottom, lp.height);
-		// 调用子View的measure开始子View的测量
-    child.measure(childWidthMeasureSpec, childHeightMeasureSpec);
-}
+final LayoutParams lp = child.getLayoutParams();
+// 计算子View Width的MeasureSpec
+final int childWidthMeasureSpec = getChildMeasureSpec(parentWidthMeasureSpec,
+        mPaddingLeft + mPaddingRight, lp.width);
+// 计算子View Height的MeasureSpec
+final int childHeightMeasureSpec = getChildMeasureSpec(parentHeightMeasureSpec,
+        mPaddingTop + mPaddingBottom, lp.height);
+        // 调用子View的measure开始子View的测量
+        child.measure(childWidthMeasureSpec, childHeightMeasureSpec);
+        }
 ```
 
 
 
 ```java
 public static int getChildMeasureSpec(int spec, int padding, int childDimension) {
-    int specMode = MeasureSpec.getMode(spec);
-    int specSize = MeasureSpec.getSize(spec);
+        int specMode = MeasureSpec.getMode(spec);
+        int specSize = MeasureSpec.getSize(spec);
 
-    int size = Math.max(0, specSize - padding);
+        int size = Math.max(0, specSize - padding);
 
-    int resultSize = 0;
-    int resultMode = 0;
+        int resultSize = 0;
+        int resultMode = 0;
 
-    switch (specMode) {
-    // Parent has imposed an exact size on us
-    case MeasureSpec.EXACTLY: // 父View是EXACTLY模式
+        switch (specMode) {
+        // Parent has imposed an exact size on us
+        case MeasureSpec.EXACTLY: // 父View是EXACTLY模式
         if (childDimension >= 0) { // 子View的LayoutParams宽/高设置了精确值
-            // 子View的大小就是该子View的LayoutParams中设置的值
-            resultSize = childDimension;
-            // 子View的模式设置为EXACTLY
-            resultMode = MeasureSpec.EXACTLY;
-        } else if (childDimension == LayoutParams.MATCH_PARENT) { 
-            // 子View的LayoutParams的宽/高设置了MATCH_PARENT
-            // 子View的size设置为父View的size
-            resultSize = size;
-            // 子View的模式设置为EXACTLY
-            resultMode = MeasureSpec.EXACTLY;
+        // 子View的大小就是该子View的LayoutParams中设置的值
+        resultSize = childDimension;
+        // 子View的模式设置为EXACTLY
+        resultMode = MeasureSpec.EXACTLY;
+        } else if (childDimension == LayoutParams.MATCH_PARENT) {
+        // 子View的LayoutParams的宽/高设置了MATCH_PARENT
+        // 子View的size设置为父View的size
+        resultSize = size;
+        // 子View的模式设置为EXACTLY
+        resultMode = MeasureSpec.EXACTLY;
         } else if (childDimension == LayoutParams.WRAP_CONTENT) {
-            // 子View的LayoutParams的宽/高设置了WRAP_CONTENT
-            // 子View的size设置为父View的size
-            resultSize = size;
-            // 子View的模式设置为AT_MOST
-            resultMode = MeasureSpec.AT_MOST;
+        // 子View的LayoutParams的宽/高设置了WRAP_CONTENT
+        // 子View的size设置为父View的size
+        resultSize = size;
+        // 子View的模式设置为AT_MOST
+        resultMode = MeasureSpec.AT_MOST;
         }
         break;
 
-    // Parent has imposed a maximum size on us
-    case MeasureSpec.AT_MOST: // 父View是AT_MOST模式
+        // Parent has imposed a maximum size on us
+        case MeasureSpec.AT_MOST: // 父View是AT_MOST模式
         if (childDimension >= 0) {
-            // 子View的大小就是该子View的LayoutParams中设置的值
-            resultSize = childDimension;
-            // 子View的模式设置为EXACTLY
-            resultMode = MeasureSpec.EXACTLY;
+        // 子View的大小就是该子View的LayoutParams中设置的值
+        resultSize = childDimension;
+        // 子View的模式设置为EXACTLY
+        resultMode = MeasureSpec.EXACTLY;
         } else if (childDimension == LayoutParams.MATCH_PARENT) {
-            // 子View的size设置为父View的size
-            resultSize = size;
-            // 子View的模式设置为AT_MOST
-            resultMode = MeasureSpec.AT_MOST;
+        // 子View的size设置为父View的size
+        resultSize = size;
+        // 子View的模式设置为AT_MOST
+        resultMode = MeasureSpec.AT_MOST;
         } else if (childDimension == LayoutParams.WRAP_CONTENT) {
-            // 子View的size设置为父View的size
-            resultSize = size;
-            // 子View的模式设置为AT_MOST
-            resultMode = MeasureSpec.AT_MOST;
+        // 子View的size设置为父View的size
+        resultSize = size;
+        // 子View的模式设置为AT_MOST
+        resultMode = MeasureSpec.AT_MOST;
         }
         break;
-		// 不讨论这种情况
-    case MeasureSpec.UNSPECIFIED:
+        // 不讨论这种情况
+        case MeasureSpec.UNSPECIFIED:
         if (childDimension >= 0) {
-            // Child wants a specific size... let them have it
-            resultSize = childDimension;
-            resultMode = MeasureSpec.EXACTLY;
+        // Child wants a specific size... let them have it
+        resultSize = childDimension;
+        resultMode = MeasureSpec.EXACTLY;
         } else if (childDimension == LayoutParams.MATCH_PARENT) {
-            // Child wants to be our size... find out how big it should
-            // be
-            resultSize = View.sUseZeroUnspecifiedMeasureSpec ? 0 : size;
-            resultMode = MeasureSpec.UNSPECIFIED;
+        // Child wants to be our size... find out how big it should
+        // be
+        resultSize = View.sUseZeroUnspecifiedMeasureSpec ? 0 : size;
+        resultMode = MeasureSpec.UNSPECIFIED;
         } else if (childDimension == LayoutParams.WRAP_CONTENT) {
-            // Child wants to determine its own size.... find out how
-            // big it should be
-            resultSize = View.sUseZeroUnspecifiedMeasureSpec ? 0 : size;
-            resultMode = MeasureSpec.UNSPECIFIED;
+        // Child wants to determine its own size.... find out how
+        // big it should be
+        resultSize = View.sUseZeroUnspecifiedMeasureSpec ? 0 : size;
+        resultMode = MeasureSpec.UNSPECIFIED;
         }
         break;
-    }
-    //noinspection ResourceType
-    return MeasureSpec.makeMeasureSpec(resultSize, resultMode);
-}
+        }
+        //noinspection ResourceType
+        return MeasureSpec.makeMeasureSpec(resultSize, resultMode);
+        }
 ```
 
 对于上面的代码可以归纳为如下表格：
@@ -579,12 +579,12 @@ void measureVertical(int widthMeasureSpec, int heightMeasureSpec) {
           // 先测量子View
           measureChildBeforeLayout(child, i, widthMeasureSpec, 0,
                   heightMeasureSpec, usedHeight);
-					// 完成子View的测量后便可以拿到子View的高度
+          // 完成子View的测量后便可以拿到子View的高度
           final int childHeight = child.getMeasuredHeight();
-					// ...
+          // ...
 
           final int totalLength = mTotalLength;
-      		// 计算所有子View的高度之和
+          // 计算所有子View的高度之和
           mTotalLength = Math.max(totalLength, totalLength + childHeight + lp.topMargin +
                  lp.bottomMargin + getNextLocationOffset(child));
 
@@ -681,7 +681,7 @@ private void performLayout(WindowManager.LayoutParams lp, int desiredWindowWidth
         int desiredWindowHeight) {
 
     final View host = mView;
-		// ...
+    // ...
     host.layout(0, 0, host.getMeasuredWidth(), host.getMeasuredHeight());
 }
 ```
@@ -719,7 +719,7 @@ public void layout(int l, int t, int r, int b) {
         } else {
             mRoundScrollbarRenderer = null;
         }
-				// 删除PFLAG_LAYOUT_REQUIRED标记位
+        // 删除PFLAG_LAYOUT_REQUIRED标记位
         mPrivateFlags &= ~PFLAG_LAYOUT_REQUIRED;
 
         ListenerInfo li = mListenerInfo;
@@ -901,12 +901,12 @@ View中getWidth与getHeight的代码如下：
 
 ```java
 public final int getWidth() {
-    return mRight - mLeft;
-}
+        return mRight - mLeft;
+        }
 
 public final int getHeight() {
-    return mBottom - mTop;
-}
+        return mBottom - mTop;
+        }
 ```
 
 从getWidht和getHeightd 源码再结合mLeft、mRight、mTop和mBottom这四个遍历值的赋值来看，getWidth的返回值刚好就是View的测量值。因此，在View的默认实现汇总View的测量宽高和最终宽高是相等的，只不过测量宽高形成以Measure过程，而最终宽高形成与View的layout过程，即两者的赋值实际不同。测量宽高的赋值实际稍微早了一些。因此，在日常的开发中，我们可以认为View的测量宽高就等于最终宽高。
@@ -919,11 +919,11 @@ invalidate()：该方法递归调用父View的invalidateChildInParent()方法，
 
 postInvalidate()：该方法功能和invalidate()一样，只是它可以在非UI线程中调用。一般说来需要重新布局就调用requestLayout()方法，需要重新绘制就调用invalidate()方法。
 
- [View 工作原理](https://github.com/Omooo/Android-Notes/blob/master/blogs/Android/View%20%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86.md)
+[View 工作原理](https://github.com/Omooo/Android-Notes/blob/master/blogs/Android/View%20%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86.md)
 
 
- [反思|Android View机制设计与实现：测量流程](https://juejin.cn/post/6844903909320835080)
+[反思|Android View机制设计与实现：测量流程](https://juejin.cn/post/6844903909320835080)
 
 
- [深入理解Android之View的绘制流程](https://www.jianshu.com/p/060b5f68da79)
+[深入理解Android之View的绘制流程](https://www.jianshu.com/p/060b5f68da79)
 
