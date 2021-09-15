@@ -179,6 +179,7 @@
 - [OkHttp实现原理](https://github.com/zhpanvip/AndroidNote/wiki/OKHttp%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [Retrofit实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Retrofit%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [RxJava实现原理](https://github.com/zhpanvip/AndroidNote/wiki/RxJava%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
+- [RxJava中的线程池](https://github.com/zhpanvip/AndroidNote/wiki/RxJava%E4%B8%AD%E7%9A%84%E7%BA%BF%E7%A8%8B%E6%B1%A0)
 - [LeakCanary实现原理](https://github.com/zhpanvip/AndroidNote/wiki/LeakCanary-%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [ButterKnife实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Butterknife%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
 - [ARouter实现原理](https://github.com/zhpanvip/AndroidNote/wiki/ARouter%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
