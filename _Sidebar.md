@@ -24,14 +24,12 @@
 
 ### JVM
 
-- [JVM的内存分配](https://github.com/zhpanvip/AndroidNote/wiki/JVM#jvm%E7%9A%84%E5%86%85%E5%AD%98%E5%88%86%E9%85%8D)
-- [Java的垃圾回收机制](https://github.com/zhpanvip/AndroidNote/wiki/JVM#java%E7%9A%84%E5%9E%83%E5%9C%BE%E5%9B%9E%E6%94%B6%E6%9C%BA%E5%88%B6)
-- [JVM类加载的过程](https://github.com/zhpanvip/AndroidNote/wiki/JVM#jvm%E7%B1%BB%E5%8A%A0%E8%BD%BD%E7%9A%84%E8%BF%87%E7%A8%8B)
+- [JVM的内存区域](https://zhpanvip.gitee.io/2020/09/04/26.JVM%20memory/)
+- [Java的垃圾回收机制](https://zhpanvip.gitee.io/2020/09/19/29.Java%20GC/)
+- [JVM类加载的机制](https://zhpanvip.gitee.io/2020/12/25/33.jvm-class-load/)
 
 
 ### 多线程与并发
-
-- [多线程与并发基础](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91%E5%9F%BA%E7%A1%80)
 - [JMM与volatile关键字](https://juejin.cn/post/6967739352784830494)
 - [synchronized的实现原理](https://juejin.cn/post/6973571891915128846)
 - [synchronized等待与唤醒机制](https://juejin.cn/post/6980002998361522190)
@@ -42,6 +40,7 @@
 - [ThreadLoacal的实现原理](https://juejin.cn/post/6986301941269659656)
 - [线程池的实现原理](https://juejin.cn/post/6983213662383112206/)
 - [Java线程中断机制](https://github.com/zhpanvip/AndroidNote/wiki/Java%E7%BA%BF%E7%A8%8B%E4%B8%AD%E6%96%AD%E6%9C%BA%E5%88%B6)
+- [多线程与并发常见面试题](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B%E4%B8%8E%E5%B9%B6%E5%8F%91%E5%9F%BA%E7%A1%80)
 
 ## 设计模式
 
