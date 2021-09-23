@@ -1,5 +1,3 @@
-
-
 事件在传递到DecorView之前的流程，请参考[ViewRootImpl与事件分发](https://github.com/zhpanvip/AndroidNote/wiki/ViewRootImpl#%E4%B8%89viewrootimpl%E4%B8%8E%E4%BA%8B%E4%BB%B6%E5%88%86%E5%8F%91)
 
 ## 事件分发流程
@@ -293,6 +291,224 @@ private boolean dispatchTransformedTouchEvent(MotionEvent event, boolean cancel,
 
 ```
 
+### 5. ACTION_CANCEL事件的处理
+
+上述对于ViewGroup的dispatchTouchEvent方法的分析忽略了ACTION_CANCEL的处理。ACTION_CANCEL的调用时机是什么时候？看一个具体的例子。
+
+在一个自定义的ViewGroup里边嵌套一个Button。自定义的ViewGroup重写onInterceptTouchEvent,并拦截一次ACTION_MOVE事件。
+
+```java
+class CustomViewGroup @JvmOverloads constructor(
+  context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
+) : ConstraintLayout(context, attrs, defStyleAttr) {
+  var hasInterceptMoveEvent = false
+  override fun onInterceptTouchEvent(ev: MotionEvent?): Boolean {
+      // 只拦截一次ACTION_MOVE事件
+      if (!hasInterceptMoveEvent && ev?.action == MotionEvent.ACTION_MOVE) {
+          hasInterceptMoveEvent = true
+          return true
+      }
+      return false
+  }
+
+  override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+      // 打印事件
+      Log.d("TAG", "${getAction(ev?.action)}:CustomViewGroup dispatchTouchEvent")
+      return super.dispatchTouchEvent(ev)
+
+  }
+}  
+```
+
+接下来自定义一个Button，并在Button中的dispatchTouchEvent方法中打印事件，如下：
+
+```java
+class CusButton @JvmOverloads constructor(
+    context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
+) : Button(context, attrs, defStyleAttr) {
+    override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
+        Log.d("TAG", "${getAction(event?.action)}:CusButton dispatchTouchEvent")
+        return true
+    }
+}
+```
+
+在布局文件中用CustomViewGroup嵌套一个CusButton，接下来，手指按住Button，然后移动，直到手指移除Button外，然后再松开。
+
+此时会收到如下日志
+
+> 04-23 15:13:48.553 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_DOWN:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.553 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_DOWN:CusButton dispatchTouchEvent
+> 04-23 15:13:48.574 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.574 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_CANCEL:CusButton dispatchTouchEvent
+> 04-23 15:13:48.591 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.607 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.624 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.642 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.658 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.674 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.691 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.708 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.724 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.741 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.758 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.775 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.791 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.808 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.825 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.841 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.859 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.866 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+> 04-23 15:13:48.867 22928-22928/com.lee.myapplication D/TAG: MotionEvent.ACTION_UP:CustomViewGroup dispatchTouchEvent
+> 
+> 
+
+可以看到Button收到了一个ACTION_CANCEL事件。在收到这个ACTION_CANCEL事件之后，Button就再也没有收到其它事件。
+
+接下来修改一下上边的例子，CustomViewGroup中不再拦截ACTION_MOVE事件，其它保持不变。重复上边的操作得到如下日志：
+
+>04-23 15:29:24.089 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_DOWN:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.089 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_DOWN:CusButton dispatchTouchEvent
+>04-23 15:29:24.104 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.105 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.121 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.121 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.139 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.139 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.154 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.155 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.171 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.171 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.188 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.188 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.205 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.205 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.221 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.221 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.233 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.233 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.250 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.250 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.268 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.268 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.275 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.276 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_MOVE:CusButton dispatchTouchEvent
+>04-23 15:29:24.276 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_UP:CustomViewGroup dispatchTouchEvent
+>04-23 15:29:24.276 24484-24484/com.lee.myapplication D/TAG: MotionEvent.ACTION_UP:CusButton dispatchTouchEvent
+
+即Button的ACTION_CANCEL事件没有被回调，且抬起手指时CusButton收到了ACTION_UP。
+
+可以总结一下，如果一个子View处理了DOWN事件，那么随之而来的MOVE事件及UP事件也会交给这个View处理。但是在交给它处理之前父View是可以拦截这个事件的。如果父View拦截了这个事件，那么这个子View就会收到一个CANCEL事件。并且后续大MOVE与UP事件都不会再传递给这个View。
+
+
+
+
+```java
+@Override
+public boolean dispatchTouchEvent(MotionEvent ev) {  
+  boolean handled = false;
+  final int action = ev.getAction();
+  final int actionMasked = action & MotionEvent.ACTION_MASK;
+
+  final boolean intercepted;
+  if (actionMasked == MotionEvent.ACTION_DOWN
+      || mFirstTouchTarget != null
+  ) {
+     // 此处，如果子View没有禁止该View拦截事件，则调用onInterceptTouchEvent方法看自身是否要拦截。
+      final boolean disallowIntercept = (mGroupFlags & FLAG_DISALLOW_INTERCEPT) != 0;
+      if (!disallowIntercept) {
+          // 如果拦截了MOVE事件，那么intercepted为true
+          intercepted = onInterceptTouchEvent(ev);
+          ev.setAction(action); 
+      } else {
+          intercepted = false;
+      }
+  } else {
+      intercepted = true;
+  }
+  final boolean canceled = resetCancelNextUpFlag(this)
+          || actionMasked == MotionEvent.ACTION_CANCEL;
+
+  TouchTarget newTouchTarget = null;
+  boolean alreadyDispatchedToNewTouchTarget = false;
+  // intercepted为true，则这个if语句不会被执行，直接跳过
+  if (!canceled && !intercepted) {
+      // ...
+  }
+
+  if (mFirstTouchTarget == null) {
+      // mFirstTouchTarget不为空，所以不会走到这里来
+  } else {
+      // intercepted为true时会执行到这里，这里显示是对mFirstTouchTarget链表的遍历
+      TouchTarget predecessor = null;
+      TouchTarget target = mFirstTouchTarget;
+      while (target != null) {
+          final TouchTarget next = target.next;
+          if (alreadyDispatchedToNewTouchTarget && target == newTouchTarget) {
+              // 事件已经分发到了新的TouchTarget
+              handled = true;
+          } else {
+              // 正常情况这个MOVE事件应该走到这里来，此时由于intercepted为true，那么cancelChild就一定为true
+              final boolean cancelChild = resetCancelNextUpFlag(target.child)
+                      || intercepted;
+              // 看dispatchTransformedTouchEvent源码，此时cancelChild为true
+              if (dispatchTransformedTouchEvent(
+                      ev, cancelChild,
+                      target.child, target.pointerIdBits
+                  )
+              ) {
+                  handled = true;
+              }
+
+              // CANCEl事件交给子View之后，这里判断如果子View被cancel了，那么就将这个View从mFirstTouchTarget链表中移除
+              // 意味着后续的MOVE事件与UP事件这个View就再也不会收到
+              if (cancelChild) {
+                  if (predecessor == null) {
+                      mFirstTouchTarget = next;
+                  } else {
+                      predecessor.next = next;
+                  }
+                  target.recycle();
+                  target = next;
+                  continue;
+              }
+          }
+          predecessor = target;
+          target = next;
+      }
+  }
+
+  return handled;
+}  
+```
+
+
+
+```java
+private boolean dispatchTransformedTouchEvent(MotionEvent event, boolean cancel,
+        View child, int desiredPointerIdBits) {
+    final boolean handled;
+
+    final int oldAction = event.getAction();
+    // cancel为true
+    if (cancel || oldAction == MotionEvent.ACTION_CANCEL) {
+        // 将事件设置为ACTION_CANCEL
+        event.setAction(MotionEvent.ACTION_CANCEL);
+        if (child == null) {
+            // 子View为null，则将这个事件交给自身
+            handled = super.dispatchTouchEvent(event);
+        } else {
+            // 将这个事件分发给子View，那么子View就会收到一个ACTION_CANCEL事件
+            handled = child.dispatchTouchEvent(event);
+        }
+        event.setAction(oldAction);
+        return handled;
+    }
+     // 。。。
+}
+```
+
+ACTION_MOVE小节参考：https://blog.csdn.net/cufelsd/article/details/89471402
 
 ## 事件分发常见面试题
 
