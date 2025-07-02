@@ -1,4 +1,4 @@
 
-[Java中的String字符串](https://zhangpan.site/2020/09/08/27.String%20in%20java(1)/)
+[Java中的String字符串](https://juejin.cn/post/6869812019667664904)
 
-[StringBuilder与StringBuffer](https://zhangpan.site/2020/09/12/28.String%20in%20java%20(2)/)
+[StringBuilder与StringBuffer](https://juejin.cn/post/6871291884338315272)
