@@ -7,7 +7,7 @@
 - [Java注解与反射](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%A8%E8%A7%A3%E4%B8%8E%E5%8F%8D%E5%B0%84)
 - [Java反射](https://zhangpan.site/2021/01/14/36-java-reflection/)
 - [Java编译时注解处理器](https://zhangpan.site/2018/09/10/18.java%20apt/)
-- [Java中的String字符串](https://zhangpan.site/2020/09/08/27.String%20in%20java(1)/)
+- [Java中的字符串](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E4%B8%AD%E7%9A%84%E5%AD%97%E7%AC%A6%E4%B8%B2)
 - [StringBuilder与StringBuffer](https://zhangpan.site/2020/09/12/28.String%20in%20java%20(2)/)
 - [Java基础常见面试题](https://github.com/zhpanvip/AndroidNote/wiki/%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E4%B8%8EJava%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86)
 
