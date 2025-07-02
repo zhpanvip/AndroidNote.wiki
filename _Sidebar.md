@@ -4,7 +4,7 @@
 
 ### 面向对象与Java基础知识
 - [Java中的泛型](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%9B%E5%9E%8B)
-- [Java注解](https://zhangpan.site/2018/08/25/17.Java%20annotation/)
+- [Java注解](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%A8%E8%A7%A3)
 - [Java反射](https://zhangpan.site/2021/01/14/36-java-reflection/)
 - [Java编译时注解处理器](https://zhangpan.site/2018/09/10/18.java%20apt/)
 - [Java中的String字符串](https://zhangpan.site/2020/09/08/27.String%20in%20java(1)/)
