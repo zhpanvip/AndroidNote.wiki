@@ -11,7 +11,7 @@
 
 
 ### Java集合框架
-
+- [List 集合](https://github.com/zhpanvip/AndroidNote/wiki/List-%E9%9B%86%E5%90%88)
 - [Hash表](https://github.com/zhpanvip/AndroidNote/wiki/Hash%E8%A1%A8%E4%B8%8EHashMap)
 - [ConcurrentHashMap](https://github.com/zhpanvip/AndroidNote/wiki/ConcurrentHashMap)
 - [HashMap的工作原理](https://github.com/zhpanvip/AndroidNote/wiki/HashMap%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)
