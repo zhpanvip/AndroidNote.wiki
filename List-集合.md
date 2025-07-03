@@ -128,13 +128,17 @@ List<Integer> list = new ArrayList<>(1000); // 直接初始化为1000容量
 
 快速失败（Fail-Fast）是 Java 集合框架中的一种错误检测机制，主要用于在多线程环境下快速发现并发修改问题。
 
-**核心概念**
-定义：当多个线程对集合进行结构性修改（添加、删除等）时，如果检测到并发修改，立即抛出 ConcurrentModificationException 异常，而不是继续执行可能产生不确定结果的操作。
+在用迭代器遍历集合对象时，如果线程 A 遍历过程中，线程 B 对集合对象的内容进行了修改，就会抛出 Concurrent Modification Exception。
 
-设计目的：尽早暴露并发问题，避免程序在错误状态下继续运行。
+迭代器在遍历时直接访问集合中的内容，并且在遍历过程中使用一个 modCount 变量。集合在被遍历期间如果内容发生变化，就会改变modCount的值。每当迭代器使用 hashNext()/next()遍历下一个元素之前，都会检测 modCount 变量是否为 expectedmodCount 值，是的话就返回遍历；否则抛出异常，终止遍历。
+
+异常的抛出条件是检测到 modCount！=expectedmodCount 这个条件。如果集合发生变化时修改 modCount 值刚好又设置为了 expectedmodCount 值，则异常不会抛出。因此，不能依赖于这个异常是否抛出而进行并发操作的编程，这个异常只建议用于检测并发修改的 bug。
+
+java.util 包下的集合类都是快速失败的，不能在多线程下发生并发修改（迭代过程中被修改），比如 ArrayList 类。
 
 **实现原理**
 1. modCount 机制
+
 集合类内部维护一个 modCount（modification count）字段：
 
 ```java
@@ -222,3 +226,82 @@ while(it.hasNext()) {
     it.remove(); // 安全删除
 }
 ```
+## 什么是安全失败（Fail-Safe）机制
+采用安全失败机制的集合容器，在遍历时不是直接在集合内容上访问的，而是先复制原有集合内容，在拷贝的集合上进行遍历。
+
+原理：由于迭代时是对原集合的拷贝进行遍历，所以在遍历过程中对原集合所作的修改并不能被迭代器检测到，所以不会触发 Concurrent Modification Exception。
+
+缺点：基于拷贝内容的优点是避免了 Concurrent Modification Exception，但同样地，迭代器并不能访问到修改后的内容，即：迭代器遍历的是开始遍历那一刻拿到的集合拷贝，在遍历期间原集合发生的修改迭代器是不知道的。
+
+场景：java.util.concurrent 包下的容器都是安全失败，可以在多线程下并发使用，并发修改，比如 CopyOnWriteArrayList 类。
+
+安全失败（Fail-Safe）是 Java 集合框架中的一种并发修改处理机制，与快速失败（Fail-Fast）相对应。它的核心特点是：在迭代过程中，即使集合被修改，也不会抛出 ConcurrentModificationException，而是基于数据副本来进行操作，从而保证线程安全。
+
+1. Fail-Safe 的核心特点
+不抛出异常：即使集合在迭代过程中被修改（增删元素），也不会报错。
+
+基于数据副本：迭代器操作的是集合的快照（Snapshot），而不是原始数据。
+
+适用于并发环境：适合多线程场景，不会因为并发修改而中断程序。
+
+2. Fail-Safe 的实现方式
+
+Fail-Safe 集合通常采用以下两种方式之一：
+
+Copy-On-Write（写时复制）：
+
+每次修改集合时，先复制一份新的数据，修改在新数据上进行。
+
+迭代器始终访问原始数据的副本，不受后续修改影响。
+
+典型实现：CopyOnWriteArrayList、CopyOnWriteArraySet。
+
+弱一致性（Weakly Consistent）迭代器：
+
+迭代器遍历时，可能看到部分修改，但不保证完全一致。
+
+典型实现：ConcurrentHashMap 的迭代器。
+
+3. Fail-Safe 集合示例
+
+（1）CopyOnWriteArrayList（写时复制）
+
+```java
+List<String> list = new CopyOnWriteArrayList<>();
+list.add("A");
+list.add("B");
+list.add("C");
+
+Iterator<String> it = list.iterator();
+while (it.hasNext()) {
+    String s = it.next();
+    System.out.println(s); // 输出 A, B, C
+    list.add("D"); // 不会影响当前迭代
+}
+System.out.println(list); // [A, B, C, D, D, D]
+```
+特点：
+
+迭代期间修改不影响当前遍历。
+
+每次修改都会复制底层数组，适合读多写少的场景。
+
+（2）ConcurrentHashMap（弱一致性迭代器）
+```java
+Map<String, Integer> map = new ConcurrentHashMap<>();
+map.put("A", 1);
+map.put("B", 2);
+map.put("C", 3);
+
+Iterator<Map.Entry<String, Integer>> it = map.entrySet().iterator();
+while (it.hasNext()) {
+    Map.Entry<String, Integer> entry = it.next();
+    System.out.println(entry.getKey() + "=" + entry.getValue()); // 可能看到部分修改
+    map.put("D", 4); // 不会抛出异常
+}
+```
+特点：
+
+迭代时可能看到部分修改，但不保证完全一致性。
+
+适用于高并发读写场景。
