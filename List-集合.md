@@ -49,4 +49,176 @@ LinkedList 是基于链表的，每个节点都有一个指向下一个节点和
 不需要快速随机访问：顺序访问多于随机访问的场景。
 队列和栈：由于其双向链表的特性，LinkedList 可以实现队列（FIFO）和栈（LIFO）。
 
+## ArrayList 的扩容机制了解吗？
 
+① 当调用 add() 方法添加元素时，如果当前元素数量（size）等于数组长度（elementData.length），则会触发扩容。
+```java
+public boolean add(E e) {
+    ensureCapacityInternal(size + 1);  // 检查是否需要扩容
+    elementData[size++] = e;
+    return true;
+}
+```
+
+②  扩容流程
+
+步骤 1：计算最小所需容量
+
+如果数组为空（初始容量为0），则最小容量取 默认容量（10） 和 所需容量（size+1） 的较大值。
+
+否则直接取 size + 1。
+
+```java
+private void ensureCapacityInternal(int minCapacity) {
+    if (elementData == DEFAULTCAPACITY_EMPTY_ELEMENTDATA) {
+        minCapacity = Math.max(DEFAULT_CAPACITY, minCapacity);
+    }
+    ensureExplicitCapacity(minCapacity);
+}
+```
+步骤 2：决定是否扩容
+
+如果 minCapacity 超过当前数组长度，则调用 grow() 方法扩容。
+
+```java
+private void ensureExplicitCapacity(int minCapacity) {
+    modCount++;
+    if (minCapacity - elementData.length > 0)
+        grow(minCapacity);
+}
+```
+步骤 3：执行扩容（核心）
+
+新容量 = 旧容量 + 旧容量 >> 1（即 1.5 倍，位运算比乘法高效）。
+
+如果扩容后仍不足，则直接使用 minCapacity。
+
+如果新容量超过 Integer.MAX_VALUE - 8，则调整为 Integer.MAX_VALUE（避免内存溢出）。
+
+```java
+private void grow(int minCapacity) {
+    int oldCapacity = elementData.length;
+    int newCapacity = oldCapacity + (oldCapacity >> 1); // 1.5倍扩容
+    if (newCapacity - minCapacity < 0)
+        newCapacity = minCapacity; // 特殊情况下直接使用minCapacity
+    if (newCapacity - MAX_ARRAY_SIZE > 0)
+        newCapacity = hugeCapacity(minCapacity); // 处理超大容量
+    elementData = Arrays.copyOf(elementData, newCapacity); // 复制旧数据到新数组
+}
+```
+③ 关键细节
+
+默认初始容量：无参构造时，初始容量为 0（JDK 8+），首次添加元素时扩容到 10；指定容量构造时直接初始化对应大小。
+
+扩容代价：每次扩容需将旧数组元素复制到新数组（Arrays.copyOf），时间复杂度为 O(n)。频繁扩容会影响性能，建议预估容量并初始化。
+
+缩容机制：ArrayList 不会自动缩容，但可通过 trimToSize() 手动将数组调整为当前元素数量的大小。
+
+④ 性能优化建议
+
+预分配容量：若已知数据量较大，初始化时直接指定容量，避免多次扩容。
+
+```java
+List<Integer> list = new ArrayList<>(1000); // 直接初始化为1000容量
+```
+避免无效扩容：
+批量添加元素时，使用 addAll() 而非循环 add()，减少扩容次数。
+
+## 了解 Java 快速失败（Fail-Fast）机制吗 
+
+快速失败（Fail-Fast）是 Java 集合框架中的一种错误检测机制，主要用于在多线程环境下快速发现并发修改问题。
+
+**核心概念**
+定义：当多个线程对集合进行结构性修改（添加、删除等）时，如果检测到并发修改，立即抛出 ConcurrentModificationException 异常，而不是继续执行可能产生不确定结果的操作。
+
+设计目的：尽早暴露并发问题，避免程序在错误状态下继续运行。
+
+**实现原理**
+1. modCount 机制
+集合类内部维护一个 modCount（modification count）字段：
+
+```java
+protected transient int modCount = 0;
+```
+
+每次对集合进行结构性修改（add/remove等）时，modCount 递增
+
+创建迭代器时，记录当前的 modCount 为 expectedModCount
+
+2. 检查机制
+迭代过程中，每次操作前检查：
+
+```java
+final void checkForComodification() {
+    if (modCount != expectedModCount)
+        throw new ConcurrentModificationException();
+}
+```
+**典型场景**
+
+1. 单线程环境
+```java
+List<String> list = new ArrayList<>();
+list.add("A");
+list.add("B");
+
+Iterator<String> it = list.iterator();
+while(it.hasNext()) {
+    String s = it.next();
+    list.remove(s); // 抛出ConcurrentModificationException
+}
+```
+2. 多线程环境
+```java
+List<String> list = new ArrayList<>();
+
+// 线程1
+new Thread(() -> {
+    Iterator<String> it = list.iterator();
+    while(it.hasNext()) {
+        System.out.println(it.next());
+        try { Thread.sleep(100); } catch (Exception e) {}
+    }
+}).start();
+
+// 线程2
+new Thread(() -> {
+    list.add("new element"); // 可能导致线程1抛出异常
+}).start();
+```
+
+**注意事项**
+
+非同步修改检测：即使单线程中通过非迭代器方法修改集合也会触发
+
+不保证实时性：不能保证100%检测到并发修改
+
+非原子性检查：检查与操作之间仍可能有并发修改
+
+**解决方案**
+
+使用并发集合：
+
+CopyOnWriteArrayList
+
+ConcurrentHashMap
+
+加锁同步：
+
+```java
+synchronized(list) {
+    Iterator it = list.iterator();
+    while(it.hasNext()) {
+        // 操作
+    }
+}
+```
+使用迭代器的修改方法：
+
+```java
+Iterator<String> it = list.iterator();
+while(it.hasNext()) {
+    String s = it.next();
+    it.remove(); // 安全删除
+}
+```
