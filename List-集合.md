@@ -305,3 +305,31 @@ while (it.hasNext()) {
 迭代时可能看到部分修改，但不保证完全一致性。
 
 适用于高并发读写场景。
+
+## 有哪几种实现 ArrayList 线程安全的方法？
+
+常用的有两种。
+
+可以使用 Collections.synchronizedList() 方法，它可以返回一个线程安全的 List。
+
+```java
+SynchronizedList list = Collections.synchronizedList(new ArrayList());
+```
+内部是通过 synchronized 关键字加锁来实现的。
+
+也可以直接使用 [CopyOnWriteArrayList](https://javabetter.cn/thread/CopyOnWriteArrayList.html)，它是线程安全的 ArrayList，遵循写时复制的原则，每当对列表进行修改时，都会创建一个新副本，这个新副本会替换旧的列表，而对旧列表的所有读取操作仍然在原有的列表上进行。
+
+```java
+CopyOnWriteArrayList list = new CopyOnWriteArrayList();
+```
+通俗的讲，CopyOnWrite 就是当我们往一个容器添加元素的时候，不直接往容器中添加，而是先复制出一个新的容器，然后在新的容器里添加元素，添加完之后，再将原容器的引用指向新的容器。多个线程在读的时候，不需要加锁，因为当前容器不会添加任何元素。这样就实现了线程安全。
+
+## CopyOnWriteArrayList 了解多少？
+
+CopyOnWriteArrayList 就是线程安全版本的 ArrayList。
+
+CopyOnWrite——写时复制，已经明示了它的原理。
+
+CopyOnWriteArrayList 采用了一种读写分离的并发策略。CopyOnWriteArrayList 容器允许并发读，读操作是无锁的。至于写操作，比如说向容器中添加一个元素，首先将当前容器复制一份，然后在新副本上执行写操作，结束之后再将原容器的引用指向新容器。
+![image](https://github.com/user-attachments/assets/3056e87f-64f9-463c-a6d8-11111a827d5e)
+
