@@ -1,6 +1,17 @@
 
 ## Java 注解是什么？有哪些使用场景？
 
+Java注解（Annotation）是Java语言提供的一种元数据形式，它为代码提供了一种描述和标记的方式，但注解本身不会直接改变代码的执行逻辑。注解可以被用于类、方法、变量、参数等代码元素上，为它们提供额外的信息或功能。
+
+注解的作用通常需要通过反射机制来实现。在运行时，可以通过Class类或Annotation类的方法获取注解信息。例如：
+```java
+MyClass myClass = new MyClass();
+Class<?> clazz = myClass.getClass();
+if (clazz.isAnnotationPresent(MyAnnotation.class)) {
+    MyAnnotation annotation = clazz.getAnnotation(MyAnnotation.class);
+    System.out.println(annotation.value());
+}
+```
 ## Java 反射
 
 Java 反射（Reflection）是 Java 语言的一种动态机制，允许程序在运行时获取类的内部信息（如字段、方法、构造器等），并动态操作对象属性或调用方法，而无需在编译时确定具体类型。以下是其核心要点：
