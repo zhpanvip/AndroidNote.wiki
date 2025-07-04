@@ -261,7 +261,7 @@ IntegerCache是Integer的内部类，其代码如下所示：
 
 在Java中存在一个Throwable可抛出类，Throwable有两个重要的子类，一个是Error，另一个则是Exception。
 
-![image](https://github.com/user-attachments/assets/210adef7-f49b-4b87-900d-66c6024a7bbe)
+![image](https://github.com/user-attachments/assets/abc07c7f-cccd-4188-a259-a62425d0102f)
 
 Error 是程序不能处理的错误，表示程序中较严重问题。例如，Java 虚拟机运行错误（Virtual MachineError），当 JVM 不再有继续执行操作所需的内存资源时，将出现 OutOfMemoryError 等等。这些错误发生时，JVM 一般会选择线程终止。这些错误是不可查的，它们在程序的控制和处理能力之外，而且绝大多数是程序运行时不允许出现的状况。
 
