@@ -1,9 +1,10 @@
 
-##  1.Java中“==” 和 equals 有什么
+##  Java中“==” 和 equals 有什么
+
 ”==“ 是 Java 中一种操作符，它有两种比较方式
 
- - 1.对于基本数据类型来说，" ==" 判断的是两边的值是否相等
- - 2.对于引用类型来说，  "=="判断的是两边的引用是否相等，也就是判断两个对象是否指向了同一块内存区域。
+ - 对于基本数据类型来说，" ==" 判断的是两边的值是否相等
+ - 对于引用类型来说，  "=="判断的是两边的引用是否相等，也就是判断两个对象是否指向了同一块内存区域。
  
 而equals方法 是 Object 类定义的一个方法。源码如下：
 
@@ -14,7 +15,73 @@
 ```
 可以看到，在Object中其实equals方法与使用”==“是等价的。但是Java的开发人员赋予equals方法的意义是比较两个对象的值是否相等。因此就需要我们在有需要的时候去根据自身需要来重写equals方法。重写equals方法的同时，需要一并重写hashCode方法。
 
-## 2.为什么重写 equals 方法必须重写 hashcode 方法
+## 为什么重写 equals 方法必须重写 hashcode 方法
+1. 保持一致性
+背景：equals 方法用于比较两个对象是否相等，而 hashCode 方法用于计算对象的哈希码。在集合框架中，如 HashMap 和 HashSet，这两个方法的正确实现至关重要。
+问题：如果两个对象通过 equals 方法被认为是相等的，但它们的 hashCode 方法返回不同的值，那么在使用哈希表时就会出现问题。例如，在 HashMap 中，键的哈希码用于确定键值对存储的位置。如果两个相等的键有不同的哈希码，它们可能会被存储在不同的位置，导致无法正确地找到对应的值。
+解决方案：为了保持一致性，如果两个对象通过 equals 方法被认为是相等的，那么它们的 hashCode 方法必须返回相同的值。这样可以确保在哈希表中，相等的键能够被正确地映射到相同的位置。
+2. 保证集合的正确性
+背景：在集合框架中，HashSet 和 HashMap 等集合类依赖于 hashCode 方法来高效地存储和检索元素。
+问题：如果 equals 方法被重写，但 hashCode 方法没有被重写，那么在 HashSet 中，两个相等的对象可能会被视为不同的元素，导致集合中出现重复的元素。在 HashMap 中，两个相等的键可能会被视为不同的键，导致无法正确地存储和检索值。
+解决方案：重写 hashCode 方法可以确保在集合中，相等的对象能够被正确地识别和处理。这样可以保证集合的正确性和一致性。
+3. 避免性能问题
+背景：在哈希表中，哈希码的计算用于快速定位元素。如果 hashCode 方法没有被正确重写，可能会导致哈希表的性能下降。
+问题：如果 hashCode 方法没有被重写，那么默认的 hashCode 方法会返回对象的内存地址。这可能导致哈希表中的元素分布不均匀，从而导致性能问题。
+解决方案：重写 hashCode 方法可以确保哈希表中的元素分布均匀，从而提高哈希表的性能。
+4. 符合 Java 规范
+背景：Java 规范要求，如果两个对象通过 equals 方法被认为是相等的，那么它们的 hashCode 方法必须返回相同的值。
+问题：如果不遵守这一规范，可能会导致不可预测的行为和错误。
+解决方案：为了符合 Java 规范，确保程序的正确性和可维护性，必须在重写 equals 方法的同时重写 hashCode 方法。
+示例
+假设有一个 Person 类，重写了 equals 方法，但没有重写 hashCode 方法：
+```java
+
+public class Person {
+    private String name;
+    private int age;
+
+
+
+    public Person(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Person person = (Person) o;
+        return age == person.age && Objects.equals(name, person.name);
+    }
+
+    // 没有重写 hashCode 方法
+}
+```
+在 HashSet 中使用 Person 对象时，可能会出现重复元素：
+```java
+
+    HashSet<Person> set = new HashSet<>();
+    set.add(new Person("Alice", 30));
+    set.add(new Person("Alice", 30));
+```
+// 预期结果：set 中只有一个元素
+// 实际结果：set 中可能有两个元素，因为 hashCode 方法没有被重写
+如果重写了 hashCode 方法：
+```java
+
+@Override
+public int hashCode() {
+    return Objects.hash(name, age);
+}
+```
+那么在 HashSet 中，两个相等的 Person 对象会被正确地识别为同一个元素，从而避免重复。
+
+**总结**
+
+重写 equals 方法时必须重写 hashCode 方法，主要是为了保持一致性，保证集合的正确性和性能，以及符合 Java 规范。这样可以确保在使用哈希表等集合时，对象能够被正确地存储和检索，避免不可预测的行为和错误。
+
+
 个人认为重写equals方法并不一定就要重写hashcode。需要根据情况来讨论。
 如果这个对象是用到Hash表实现的数据结构中的话，那么一定要重写hashcode方法。比如这个对象可能会被存储到HashMap、HashSet这样的数据结构中。
 但是如果重写equals方法仅仅是为了比较两个对象是的值否相等或者该数据仅仅是存储在List这样的数据结构中，则是否重写hashcode方法其实并无影响。
@@ -26,16 +93,16 @@
 而从HashMap中取数据的时候，首会先根据Key的hash值确定元素桶的位置，接着通过Key的equals方法对比获取到查找的元素。那么，如果一个作为HashMap Key的对象只重写了equals方法，但没有重写hashcode，就会造成两个equals相等的Key，有不同的hashcode，进而造成了HashMap的同一个Key出现映射了两个Value的情况，显然这违背了HashMap的初衷，导致数据的错误。因此，规定重写equals方法需要一并重写hashcode方法。
 
 
-##  6.访问修饰符public,private,protected,以及不写（默认）时的区别？
+## 访问修饰符public,private,protected,以及不写（默认）时的区别？
 ![在这里插入图片描述](https://img-blog.csdn.net/20180924164223893?watermark/2/text/aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzIwNTIxNTcz/font/5a6L5L2T/fontsize/400/fill/I0JBQkFCMA==/dissolve/70)
 类的成员不写访问修饰时默认为default。默认对于同一个包中的其他类相当于公开（public），对于不是同一个包中的其他类相当于私有（private）。受保护（protected）对子类相当于公开，对不是同一包中的没有父子关系的类相当于私有。Java中，外部类的修饰符只能是public或默认，类的成员（包括内部类）的修饰符可以是以上四种。
 
-## 7.final有哪几种用法？每种用法是什么含义？
+## final有哪几种用法？每种用法是什么含义？
 1）当你在类中定义变量时，在其前面加上final关键字，那便是说，这个变量一旦被初始化便不可改变。
 2）将方法声明为final，那就说明你已经知道这个方法提供的功能已经满足你要求，不需要进行扩展，并且也不允许任何从此类继承的类来覆写这个方法，但是继承仍然可以继承这个方法，也就是说可以直接使用。
 3）当你将final用于类身上时，你就需要仔细考虑，因为一个final类是无法被任何人继承的，那也就意味着此类在一个继承树中是一个叶子类，并且此类的设计已被认为很完美而不需要进行修改或扩展。
 
-## 8.static 关键的作用
+## static 关键的作用
 static 是 Java 中非常重要的关键字，static 表示的概念是 静态的，在 Java 中，static 主要用来：
 
 - 修饰变量，static 修饰的变量称为静态变量、也称为类变量，类变量属于类所有，对于不同的类来说，static 变量只有一份，static 修饰的变量位于方法区中；static 修饰的变量能够直接通过 类名.变量名 来进行访问，不用通过实例化类再进行使用。
@@ -47,7 +114,7 @@ static 是 Java 中非常重要的关键字，static 表示的概念是 静态�
 详情请参考 [static 还能难得住我？](https://mp.weixin.qq.com/s?__biz=MzI0ODk2NDIyMQ==&mid=2247484455&idx=1&sn=582d5d2722dab28a36b6c7bc3f39d3fb&chksm=e999f135deee7823226d4da1e8367168a3d0ec6e66c9a589843233b7e801c416d2e535b383be&token=1154740235&lang=zh_CN#rd)
 
 
-## 9.内部类可以引用外部类的成员吗？有没有什么限制？
+## 内部类可以引用外部类的成员吗？有没有什么限制？
 
 内部类如果不是static修饰的，那么它可以通过"this."访问创建它的外部类对象的所有属性。这是因为非静态内部类默认持有外部类的引用。怎么理解呢？其实是因为编译器在编译非静态内部类的时候给非静态内部类的构造方法加了一个外部类的参数，所以非静态内部类可以通过这个参数访问到外部类程成员和方法。可以通过javap -p来反汇编字节或者通过反射调用非静态内部类的构造方法来验证。
 另外，非静态内部类无法直接实例化，而是需要先实例化外部类后再实例化非静态内部类，如果是通过反射调用非静态内部类的构造方法，则必须传入外部类的对象才可成功实例化非静态内部类。
@@ -57,7 +124,49 @@ static 是 Java 中非常重要的关键字，static 表示的概念是 静态�
 一般普通类只有public或package的访问修饰，而内部类可以实现static，protected，private等访问修饰。
 当从外部类继承的时候，内部类是不会被覆盖的，它们是完全独立的实体，每个都在自己的命名空间内，如果从内部类中明确地继承，就可以覆盖原来内部类的方法。
 
-## 10.int和Integer有什么区别？
+## finally中的代码一定会执行吗？try里有return，finally还执行么
+
+
+在Java官方文档中对finally的描述如下：
+
+> The `finally` block *always* executes when the `try` block exits.
+
+大致意思是：finally代码块中的内容一定会得到执行。
+
+JVM规范里面同样也有明确说明
+
+> If the try clause executes a return, the compiled code does the following:
+> 
+> 1. Saves the return value (if any) in a local variable.
+> 2. Executes a jsr to the code for the finally clause.
+> 3. Upon return from the finally clause, returns the value saved in the local variable.
+
+意思是如果在try中存在return的情况下，会把try中return的值存到栈帧的局部变量表中，然后去执行finally语句块，最后再从局部变量表中取回return的值返回。另外，当try和finally里都有return时，会忽略try的return，而使用finally的return。
+
+特殊情况
+在正常情况下，finally中的代码一定会得到执行，但是如果我们将执行try-catch-finally 代码块的线程设置为守护线程，或者在fianlly之前调用System.exit结束当前虚拟机，那么finally则不会得到执行：
+```java
+try {
+    System.exit(0);
+} catch (Exception e) {
+
+} finally {
+
+}
+
+Thread t1 = new Thread() {
+   @Override
+   public void run() {
+       //try-catch-finally
+  }
+};
+t1.setDaemon(true);//设置为守护进程
+t1.start();
+```
+
+
+
+## int和Integer有什么区别？
 Java是一个近乎纯洁的面向对象编程语言，但是为了编程的方便还是引入了基本数据类型，但是为了能够将这些基本数据类型当成对象操作，Java为每一个基本数据类型都引入了对应的包装类型（wrapper class），int的包装类就是Integer，从Java 5开始引入了自动装箱/拆箱机制，使得二者可以相互转换。
 Java 为每个原始类型提供了包装类型：
 - 原始类型: boolean，char，byte，short，int，long，float，double
@@ -147,7 +256,7 @@ IntegerCache是Integer的内部类，其代码如下所示：
 ```
 简单的说，如果整型字面量的值在-128到127之间，那么不会new新的Integer对象，而是直接引用常量池中的Integer对象，所以上面的面试题中f1= =f2的结果是true，而f3==f4的结果是false。
 
-## 11.Java 面向对象的特征有哪些方面？
+## Java 面向对象的特征有哪些方面？
 - 抽象：抽象是将一类对象的共同特征总结出来构造类的过程，包括数据抽象和行为抽象两方面。抽象只关注对象有哪些属性和行为，并不关注这些行为的细节是什么。
 - 继承：继承是从已有类得到继承信息创建新类的过程。提供继承信息的类被称为父类（超类、基类）；得到继承信息的类被称为子类（派生类）。继承让变化中的软件系统有了一定的延续性，同时继承也是封装程序中可变因素的重要手段（如果不能理解请阅读阎宏博士的《Java与模式》或《设计模式精解》中关于桥梁模式的部分）。
 - 封装：通常认为封装是把数据和操作数据的方法绑定起来，对数据的访问只能通过已定义的接口。面向对象的本质就是将现实世界描绘成一系列完全自治、封闭的对象。我们在类中编写的方法就是对实现细节的一种封装；我们编写一个类就是对数据和数据操作的封装。可以说，封装就是隐藏一切可隐藏的东西，只向外界提供最简单的编程接口（可以想想普通洗衣机和全自动洗衣机的差别，明显全自动洗衣机封装更好因此操作起来更简单；我们现在使用的智能手机也是封装得足够好的，因为几个按键就搞定了所有的事情）。
@@ -155,7 +264,7 @@ IntegerCache是Integer的内部类，其代码如下所示：
 
 
 
-## 12.简述Java反射机制，反射的作用和应用？
+## 简述Java反射机制，反射的作用和应用？
 在Java中，所有已经被虚拟机的类加载器加载过的类（称为T）都会在虚拟机中生成一个唯一的与T类所对应的Class<T>对象。在程序运行时，通过这个Class<T>对象，我们可以实例化出来一个T对象；可以通过Class<T>对象访问T对象中的任意成员变量，调用T对象中的任意方法，甚至可以对T对象中的成员变量进行修改。我们将这一系列操作称为Java的反射机制。
 
 到这里我们发现，其实Java的反射也没有那么神秘了。说白了就是通过Class对象来操控我们的对象罢了。因此，接下来我们想要弄懂反射只需要来详细的认识一下Class这个类给我们提供的API即可。
@@ -163,7 +272,7 @@ IntegerCache是Integer的内部类，其代码如下所示：
 详情请参考：[Java进阶--深入理解Java的反射机制
 ](https://blog.csdn.net/qq_20521573/article/details/111751156)
 
-## 14.什么是序列化以及用途，什么时候使用序列化？
+## 什么是序列化以及用途，什么时候使用序列化？
 序列化是指把对象转换为字节序列的过程称为对象的序列化；而反序列化是指把字节序列恢复为对象的过程称为对象的反序列化。
 对象的序列化主要有两种用途：
 1）把对象的字节序列永久地保存到硬盘上，通常存放在一个文件中；
@@ -172,7 +281,7 @@ IntegerCache是Integer的内部类，其代码如下所示：
 1）对象序列化可以实现分布式对象。主要应用例如：RMI要利用对象序列化运行远程主机上的服务，就像在本地机上运行对象时一样。
 2）java对象序列化不仅保留一个对象的数据，而且递归保存对象引用的每个对象的数据。可以将整个对象层次写入字节流中，可以保存在文件中或在网络连接上传递。利用对象序列化可以进行对象的"深复制"，即复制对象本身及引用的对象本身。序列化一个对象可能得到整个对象序列。
 
-## 15.如何实现对象克隆？
+## 如何实现对象克隆？
 有两种方式：
 1). 实现Cloneable接口并重写Object类中的clone()方法；
 2). 实现Serializable接口，通过对象的序列化和反序列化实现克隆，可以实现真正的深度克隆，代码如下。
@@ -353,7 +462,7 @@ public interface Comparable<T> {
 }
 ```
 假设我们通过 x.compareTo(y) 来“比较x和y的大小”。若返回“负数”，意味着“x比y小”；返回“零”，意味着“x等于y”；返回“正数”，意味着“x大于y”。
-## 17.comparable 和 comparator的区别
+## comparable 和 comparator的区别
 　Comparable是排序接口，若一个类实现了Comparable接口，就意味着“该类支持排序”。而Comparator是比较器，我们若需要控制某个类的次序，可以建立一个“该类的比较器”来进行排序。
 
 　　Comparable相当于“内部比较器”，而Comparator相当于“外部比较器”。
