@@ -89,7 +89,8 @@ public int hashCode() {
 
 那equals方法与hashcode有什么关系呢？为什么规定重写equals方法就必须重写hashCode呢？这就需要从Hash表实现的数据结构说起。以HashMap为例，HashMap内部是通过数组和链表来对数据进行存储的（使用链地址法来处理Hash冲突）。在HashMap中会通过hashcode来计算Key的hash值，并根据计算的Hash值对该元素进行散列存储。如果碰到hash值重复的情况，则将该元素插入到链表的头部。有相同hash值的元素会在同一个链表中。如下图：
 
-![在这里插入图片描述](https://img-blog.csdn.net/20180422235248719?watermark/2/text/aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3Zpc2FudA==/font/5a6L5L2T/fontsize/400/fill/I0JBQkFCMA==/dissolve/70)
+![链地址法](https://img-blog.csdnimg.cn/20200923224438164.png?x-oss-process=image/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3FxXzIwNTIxNTcz,size_16,color_FFFFFF,t_70#pic_center)
+
 而从HashMap中取数据的时候，首会先根据Key的hash值确定元素桶的位置，接着通过Key的equals方法对比获取到查找的元素。那么，如果一个作为HashMap Key的对象只重写了equals方法，但没有重写hashcode，就会造成两个equals相等的Key，有不同的hashcode，进而造成了HashMap的同一个Key出现映射了两个Value的情况，显然这违背了HashMap的初衷，导致数据的错误。因此，规定重写equals方法需要一并重写hashcode方法。
 
 
