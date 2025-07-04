@@ -185,8 +185,133 @@ Utils.swap(strings, 0, 2); // 交换位置0和2的元素
 
 - 运行时无法获取泛型的实际类型参数
 
+**擦除带来的影响**
 
+1.无法直接实例化泛型类型：
+
+```java
+T obj = new T();  // 编译错误
+```
+2.无法创建泛型数组：
+
+```java
+T[] array = new T[10];  // 编译错误
+```
+3.instanceof检查无效：
+
+```java
+if (list instanceof List<String>)  // 编译错误
+```
+4.静态成员共享：
+
+```java
+class MyClass<T> {
+    static T value;  // 错误，静态成员不能使用类型参数
+}
+```
+5.桥接方法
+
+桥接方法是Java编译器为了解决类型擦除与多态性冲突而自动生成的一种合成方法，主要用于泛型继承和接口实现场景。
+
+- 泛型方法重写
+
+```java
+class Parent<T> {
+    public void set(T t) {}
+}
+
+class Child extends Parent<String> {
+    @Override
+    public void set(String s) {}  // 擦除后签名与父类不同
+}
+```
+编译器会生成一个桥接方法：
+
+```java
+public void set(Object o) {
+    set((String) o);  // 调用实际的set(String)方法
+}
+```
+
+ - 协变返回类型
+```java
+class Parent {
+    Object get() { return null; }
+}
+
+class Child extends Parent {
+    @Override
+    String get() { return ""; }  // 返回类型不同
+}
+```
+编译器生成桥接方法：
+
+```java
+public Object get() {
+    return get();  // 调用String get()方法
+}
+```
 ### Java 的泛型中 super 和 extends 有什么区别？
 
+**关键字说明**
+
+- ? 通配符类型
+- <? extends T> 表示类型的上界，表示参数化类型的可能是T 或是 T的子类
+- <? super T> 表示类型下界（Java Core中叫超类型限定），表示参数化类型是此类型的超类型（父类型），直至Object
+
+换成白话是这个意思：
+
+List<? extends T> 是说 这个list放的是T或者T的子类型的对象，但是不能确定具体是什么类型，所以可以get（），不能add（）（可以add null值）
+
+List<? super T> 是说这个list放的是至少是T类型的对象，所以我可以add T或者T的子类型，但是get得到的类型不确定，所以不能get
+
+**extends 示例**
+
+```java
+static class Food{}
+
+static class Fruit extends Food{}
+
+static class Apple extends Fruit{}
+
+static class RedApple extends Apple{}
+
+List<? extends Fruit> flist = new ArrayList<Apple>();
+// complie error:
+// flist.add(new Apple());
+// flist.add(new Fruit());
+// flist.add(new Object());
+flist.add(null); // only work for null 
+``` 
+
+List<? extends Frut> 表示 “具有任何从Fruit继承类型的列表”，编译器无法确定List所持有的类型，所以无法安全的向其中添加对象。可以添加null,因为null 可以表示任何类型。所以List 的add 方法不能添加任何有意义的元素，但是可以接受现有的子类型List<Apple> 赋值。
+```java
+Fruit fruit = flist.get(0);
+Apple apple = (Apple)flist.get(0);
+```
+由于，其中放置是从Fruit中继承的类型，所以可以安全地取出Fruit类型。
+```java
+flist.contains(new Fruit());
+flist.contains(new Apple());
+```
+在使用Collection中的contains 方法时，接受Object 参数类型，可以不涉及任何通配符，编译器也允许这么调用。
+
+
+**super 示例**
+```java
+List<? super Fruit> flist = new ArrayList<Fruit>();
+flist.add(new Fruit());
+flist.add(new Apple());
+flist.add(new RedApple());
+
+// compile error:
+List<? super Fruit> flist = new ArrayList<Apple>();
+```
+List<? super Fruit> 表示“具有任何Fruit超类型的列表”，列表的类型至少是一个 Fruit 类型，因此可以安全的向其中添加Fruit 及其子类型。由于List<? super Fruit>中的类型可能是任何Fruit 的超类型，无法赋值为Fruit的子类型Apple的List<Apple>.
+```java
+// compile error:
+Fruit item = flist.get(0);
+```
+因为，List<? super Fruit>中的类型可能是任何Fruit 的超类型，所以编译器无法确定get返回的对象类型是Fruit,还是Fruit的父类Food 或 Object.
 
 [详解Java中的泛型（Generics）](https://juejin.cn/post/6918369829900681224)
