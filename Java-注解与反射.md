@@ -3,6 +3,30 @@
 
 Java注解（Annotation）是Java语言提供的一种元数据形式，它为代码提供了一种描述和标记的方式，但注解本身不会直接改变代码的执行逻辑。注解可以被用于类、方法、变量、参数等代码元素上，为它们提供额外的信息或功能。
 
+注解本质上是一种接口，它通过@interface关键字定义。例如：
+```java
+public @interface MyAnnotation {
+    String value(); // 注解的元素
+}
+```
+
+注解可以应用于类、方法、字段、参数等。例如：
+```java
+@MyAnnotation(value = "Hello")
+public class MyClass {
+    @MyAnnotation(value = "World")
+    public void myMethod() {
+    }
+}
+```
+Java提供了一些元注解，用于定义注解的行为和作用范围：
+
+- @Target：指定注解可以应用的目标元素类型，如ElementType.TYPE（类、接口、枚举）、ElementType.METHOD（方法）、ElementType.FIELD（字段）等。
+
+- @Retention：指定注解的保留策略，如RetentionPolicy.SOURCE（仅在源码阶段保留）、RetentionPolicy.CLASS（在字节码阶段保留）、RetentionPolicy.RUNTIME（在运行时保留）。
+- @Documented：用于指定注解是否会被包含在JavaDoc文档中。
+- @Inherited：用于指定注解是否会被子类继承。
+
 注解的作用通常需要通过反射机制来实现。在运行时，可以通过Class类或Annotation类的方法获取注解信息。例如：
 ```java
 MyClass myClass = new MyClass();
@@ -12,6 +36,8 @@ if (clazz.isAnnotationPresent(MyAnnotation.class)) {
     System.out.println(annotation.value());
 }
 ```
+初次以外，注解还可以结合注解处理器在编译期间来生成代码，详情可参考：[Java编译时注解处理器](https://zhangpan.site/2018/09/10/18.java%20apt/)
+
 ## Java 反射
 
 Java 反射（Reflection）是 Java 语言的一种动态机制，允许程序在运行时获取类的内部信息（如字段、方法、构造器等），并动态操作对象属性或调用方法，而无需在编译时确定具体类型。以下是其核心要点：
@@ -66,4 +92,3 @@ Java 反射通过运行时动态解析类信息，实现了高度灵活的程序
 
 [Java反射](https://zhangpan.site/2021/01/14/36-java-reflection/)
 
-[Java编译时注解处理器](https://zhangpan.site/2018/09/10/18.java%20apt/)
