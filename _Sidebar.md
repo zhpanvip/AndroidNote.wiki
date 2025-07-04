@@ -4,9 +4,9 @@
 
 ### 面向对象与Java基础知识
 - [Java基础常见面试题](https://github.com/zhpanvip/AndroidNote/wiki/Java%E5%9F%BA%E7%A1%80%E5%B8%B8%E8%A7%81%E9%9D%A2%E8%AF%95%E9%A2%98)
-- [Java中的泛型](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%9B%E5%9E%8B)
+- [Java泛型](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%9B%E5%9E%8B)
 - [Java注解与反射](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%A8%E8%A7%A3%E4%B8%8E%E5%8F%8D%E5%B0%84)
-- [Java中的字符串](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E4%B8%AD%E7%9A%84%E5%AD%97%E7%AC%A6%E4%B8%B2)
+- [Java 字符串](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E4%B8%AD%E7%9A%84%E5%AD%97%E7%AC%A6%E4%B8%B2)
 
 
 
