@@ -1,9 +1,11 @@
-## 1.HashMap的工作原理
+## HashMap的工作原理
 HashMap是基于哈希表实现的，用于存储key-value的键值对，并允许使用null值和null键。由于是基于Hash表实现的，因此HashMap具有较高的查询效率，理想情况下HashMap的查找时间复杂度可达到O(1)。
 
 **(1)HashMap的存储结构**
 HashMap实际上是一个“链表散列”的数据结构，即数组和链表的结合体（链地址法处理冲突）。HashMap内部封装了一个包含key和value的Entry类，用于存储键值对。在put操作中会根据key的hashcode计算在哈希表中的存储位置，并将Entry存入该位置。由于存在Hash冲突的情况，HashMap采用了链地址法来处理Hash冲突。即使用链表的形式将相同哈希值的元素连起来。如下图所示：
+
 ![在这里插入图片描述](https://img-blog.csdn.net/20180422235248719?watermark/2/text/aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L3Zpc2FudA==/font/5a6L5L2T/fontsize/400/fill/I0JBQkFCMA==/dissolve/70)
+
 取元素时在HashMap的get方法中计算key的哈希值，并定位到元素所在桶的位置，接着使用equals方法查找到目标元素。
 
 **（2) HashMap的扩容与ReHash**
@@ -26,7 +28,7 @@ JDK1.7 中，HashMap 采用位桶 + 链表的实现，即使用链表来处理�
 [HashMap原理深入理解](https://blog.csdn.net/visant/article/details/80045154)
 [HashMap的工作原理](https://blog.csdn.net/ty564457881/article/details/78206049)
 
-## 2.HashMap扩容为什么是2的幂次方？
+## HashMap扩容为什么是2的幂次方？
 
 - 为了保证扩容后的数组索引与扩容前的数组索引一致
 
@@ -56,9 +58,134 @@ HashMap的初始容量是2的4次幂，扩容时候也是2的倍数。这样可�
 
 如果不是2的次幂，也就是低位不是全为1此时，要使得index=21，h的低位部分不再具有唯一性了，哈希冲突的几率会变的更大，同时，index对应的这个bit位无论如何不会等于1了，而对应的那些数组位置也就被白白浪费了。
 
+## HashTable 实现原理
+Hashtable 是 Java 中一个线程安全的散列表实现，它基于哈希表的数据结构，存储键值对（key-value）。以下是其主要实现原理：
 
+1. 数据结构：
+- Hashtable 使用数组加链表的方式实现，底层是一个 Entry[] 数组，每个数组元素是一个链表。
+- 当发生哈希冲突时，使用拉链法解决，即将冲突的元素放在同一个数组索引位置的链表中。
+2. 线程安全：
+- Hashtable 的大部分方法（如 put、get 等）都使用了 synchronized 关键字，确保在多线程环境下对表的操作是线程安全的。
+3. 哈希值计算：
+- 使用 hash(key) 方法计算键的哈希值，然后通过 (hash & 0x7FFFFFFF) % table.length 计算出该键在数组中的索引位置。
+4. 扩容机制：
+- 当表中的元素数量达到阈值（threshold = 容量 × 加载因子）时，会触发扩容操作，通常会将数组大小扩大为原来的两倍。
+5. 不允许 null 键或值：
+- Hashtable 不允许键或值为 null，否则会抛出 NullPointerException。
+
+以下是 Hashtable 的部分核心源码分析：
+
+1. 内部类 Entry
+
+Entry 是 Hashtable 的内部类，用于存储键值对，它是一个单向链表的节点
+
+```java
+private static class Entry<K,V> implements Map.Entry<K,V> {
+    int hash;
+    K key;
+    V value;
+    Entry<K,V> next;
+
+    Entry(int hash, K key, V value, Entry<K,V> next) {
+        this.hash = hash;
+        this.key = key;
+        this.value = value;
+        this.next = next;
+    }
+    // 其他方法省略
+}
+```
+2. 构造函数
+
+Hashtable 提供了多种构造函数，用于初始化表的容量和加载因子
+
+```java
+public Hashtable() {
+    this(11, 0.75f); // 默认容量为11，加载因子为0.75
+}
+
+public Hashtable(int initialCapacity, float loadFactor) {
+    if (initialCapacity < 0 || loadFactor <= 0)
+        throw new IllegalArgumentException();
+    this.loadFactor = loadFactor;
+    table = new Entry[initialCapacity];
+    threshold = (int)(initialCapacity * loadFactor);
+}
+```
+
+3. put 方法
+
+put 方法用于插入键值对。
+
+```java
+public synchronized V put(K key, V value) {
+    if (value == null)
+        throw new NullPointerException();
+    Entry<K,V> tab[] = table;
+    int hash = key.hashCode();
+    int index = (hash & 0x7FFFFFFF) % tab.length;
+    for (Entry<K,V> e = tab[index]; e != null; e = e.next) {
+        if ((e.hash == hash) && e.key.equals(key)) {
+            V old = e.value;
+            e.value = value;
+            return old;
+        }
+    }
+    if (count >= threshold) {
+        rehash(); // 扩容
+        tab = table;
+        index = (hash & 0x7FFFFFFF) % tab.length;
+    }
+    tab[index] = new Entry<K,V>(hash, key, value, tab[index]);
+    count++;
+    return null;
+}
+```
+4. get 方法
+
+get 方法用于获取键对应的值
+
+```java
+public synchronized V get(Object key) {
+    Entry<K,V> tab[] = table;
+    int hash = key.hashCode();
+    int index = (hash & 0x7FFFFFFF) % tab.length;
+    for (Entry<K,V> e = tab[index]; e != null; e = e.next) {
+        if ((e.hash == hash) && e.key.equals(key)) {
+            return e.value;
+        }
+    }
+    return null;
+}
+```
+5. 扩容方法 rehash
+
+当表中的元素数量超过阈值时，会调用 rehash 方法进行扩容。
+
+```java
+protected void rehash() {
+    int oldCapacity = table.length;
+    Entry<K,V>[] oldMap = table;
+    int newCapacity = oldCapacity * 2 + 1;
+    Entry<K,V>[] newMap = new Entry[newCapacity];
+    modCount++;
+    threshold = (int)(newCapacity * loadFactor);
+    table = newMap;
+    for (int i = oldCapacity - 1; i >= 0; i--) {
+        for (Entry<K,V> old = oldMap[i]; old != null; ) {
+            Entry<K,V> e = old;
+            old = old.next;
+            int index = (e.hash & 0x7FFFFFFF) % newCapacity;
+            e.next = newMap[index];
+            newMap[index] = e;
+        }
+    }
+}
+```
 
 https://www.cxyzjd.com/article/weixin_44273302/113733422
 
 https://blog.csdn.net/samniwu/article/details/90550196
+
+https://tech.meituan.com/2016/06/24/java-hashmap.html
 
