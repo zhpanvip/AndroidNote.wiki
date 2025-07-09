@@ -28,7 +28,7 @@
 ### 多线程与并发
 - [JMM与volatile关键字](https://juejin.cn/post/6967739352784830494)
 - [synchronized的实现原理](https://juejin.cn/post/6973571891915128846)
-- [synchronized等待与唤醒机制](https://juejin.cn/post/6980002998361522190)
+- [synchronized等待与唤醒机制](https://github.com/zhpanvip/AndroidNote/wiki/Java%E7%AD%89%E5%BE%85%E4%B8%8E%E5%94%A4%E9%86%92%E6%9C%BA%E5%88%B6)
 - [AQS的实现原理](https://juejin.cn/post/6975435256111300621#heading-6)
 - [ReentrantLock的实现原理](https://juejin.cn/post/6975435256111300621)
 - [ReentrantLock等待与唤醒机制](https://juejin.cn/post/6980655421497278495)
