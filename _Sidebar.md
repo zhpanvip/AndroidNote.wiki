@@ -11,9 +11,9 @@
 
 
 ### Java集合框架
-- [List 集合](https://github.com/zhpanvip/AndroidNote/wiki/List-%E9%9B%86%E5%90%88)
+- [arrayList与LinkedList](https://github.com/zhpanvip/AndroidNote/wiki/ArrayList%E4%B8%8ELinkedList)
 - [Hash表](https://github.com/zhpanvip/AndroidNote/wiki/Hash%E8%A1%A8%E4%B8%8EHashMap)
-- [HashMap与HashMap](https://github.com/zhpanvip/AndroidNote/wiki/HashMap%E4%B8%8EHashTable)
+- [HashMap与HashTable](https://github.com/zhpanvip/AndroidNote/wiki/HashMap%E4%B8%8EHashTable)
 - [ConcurrentHashMap](https://github.com/zhpanvip/AndroidNote/wiki/ConcurrentHashMap)
 - [Java集合常见问题](https://github.com/zhpanvip/AndroidNote/wiki/Java%E9%9B%86%E5%90%88%E6%A1%86%E6%9E%B6#3hashtable%E4%B8%8Ehashmap%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB)
 
