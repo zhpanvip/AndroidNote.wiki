@@ -6,7 +6,8 @@ ConcurrentHashMap可以做到读取数据不加锁，并且其内部的结构可
 
 整个CurrentHashMap 由一个个Segment组成，segment 意为”部分“或者”一段“的意思，所以很多时候被称为分段锁。简单理解CurrentHashMap是一个Segment数组，Segment通过继承ReentrantLock来进行加锁，所以每次需要加锁的操作锁住的是一个Segment，这样保证了每个Segment是线程安全的，同时也实现了全局的线程安全。
 
-![ConcurrentHashMap结构](https://www.pdai.tech/_images/thread/java-thread-x-concurrent-hashmap-1.png)
+![ConcurrentHashMap结构](https://github.com/user-attachments/assets/c199c160-d3bb-4a8d-9cdf-697d11d0aa06)
+
 
 ### 1. CurrentHashMap 的构造方法
 
@@ -391,7 +392,8 @@ public V get(Object key) {
 
 在JDK1.7之前，ConcurrentHashMap是通过分段锁机制来实现的，所以其最大并发度受Segment的个数限制。因此，在JDK1.8中，ConcurrentHashMap的实现原理摒弃了这种设计，而是选择了与HashMap类似的数组+链表+红黑树的方式实现，而加锁则采用CAS和synchronized实现。
 
-![JDK 8 ConcurrentHashMap  结构 ](https://www.pdai.tech/_images/thread/java-thread-x-concurrent-hashmap-2.png)
+![JDK 8 ConcurrentHashMap  结构 ](https://github.com/user-attachments/assets/49460b52-3d93-4db5-b290-e7d05932bb81)
+
 
 结构上和 Java8 的 HashMap 基本上一样，不过它要保证线程安全性，所以在源码上确实要复杂一些。
 
