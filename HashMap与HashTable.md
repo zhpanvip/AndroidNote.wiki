@@ -183,6 +183,57 @@ protected void rehash() {
 }
 ```
 
+## HashMap 与 HashTable 的区别
+
+Hashtable 和 HashMap 都是基于哈希表实现的集合类，但它们在设计、性能和使用场景上存在显著区别。以下是它们的主要区别：
+
+1. 线程安全性
+- Hashtable：
+    - 是线程安全的。它的所有方法（如 put、get 等）都使用了 synchronized 关键字，确保在多线程环境下对表的操作是线程安全的。
+    - 这使得 Hashtable 在多线程环境中可以直接使用，但会牺牲性能，因为每次操作都需要获取锁。
+- HashMap：
+    - 不是线程安全的。它没有对方法进行同步处理，因此在多线程环境下可能会出现数据不一致的问题。
+    - 如果需要在多线程环境中使用 HashMap，可以通过 Collections.synchronizedMap() 包装，或者使用 ConcurrentHashMap（后者性能更好）。
+2. 性能
+
+- Hashtable：
+    - 由于每个方法都使用了同步机制，性能相对较低，尤其是在高并发场景下。
+    - 扩容操作也会导致性能下降，因为它需要重新计算哈希值并重新分配元素。
+- HashMap：
+    - 不使用同步机制，因此在单线程环境下性能更高。
+    - 从 JDK 1.8 开始，HashMap 引入了红黑树机制，当链表长度超过一定阈值时，会将链表转换为红黑树，从而优化了性能。
+3. 对 null 的支持
+- Hashtable：
+    - 不允许键或值为 null。如果尝试插入 null 键或值，会抛出 NullPointerException。
+- HashMap：
+    - 允许键或值为 null。可以存储一个 null 键和多个 null 值。
+4. 初始化容量和加载因子
+- Hashtable：
+    - 默认初始容量为 11，加载因子为 0.75。
+    - 扩容时，容量会变为原来的两倍加一（newCapacity = oldCapacity * 2 + 1）。
+- HashMap：
+    - 默认初始容量为 16，加载因子为 0.75。
+    - 扩容时，容量会变为原来的两倍（newCapacity = oldCapacity * 2）。
+5. 迭代器
+- Hashtable：
+    - 使用 Enumeration 进行迭代，但 Enumeration 不支持 remove 操作。
+- HashMap：
+    - 使用 Iterator 进行迭代，支持 remove 操作，更灵活。
+6. 底层实现
+- Hashtable：
+    - 底层是基于数组加链表实现的。
+    - 没有红黑树优化。
+- HashMap：
+    - 底层也是基于数组加链表实现的。
+    - 从 JDK 1.8 开始引入了红黑树优化，当链表长度超过 8 时，会将链表转换为红黑树，从而优化了性能。
+7. 使用场景
+- Hashtable：
+    - 适用于多线程环境，但性能较低。
+    - 如果需要线程安全且对性能要求不高，可以使用。
+- HashMap：
+    - 适用于单线程环境，性能更高。
+    - 如果需要线程安全，可以使用 ConcurrentHashMap 或 Collections.synchronizedMap()。
+
 https://www.cxyzjd.com/article/weixin_44273302/113733422
 
 https://blog.csdn.net/samniwu/article/details/90550196
