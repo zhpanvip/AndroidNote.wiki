@@ -21,12 +21,12 @@
 ### JVM
 
 - [如何理解JVM的内存区域](https://github.com/zhpanvip/AndroidNote/wiki/%E5%A6%82%E4%BD%95%E7%90%86%E8%A7%A3Java%E7%9A%84%E5%86%85%E5%AD%98%E5%8C%BA%E5%9F%9F)
-- [Java的垃圾回收机制](https://github.com/zhpanvip/AndroidNote/wiki/JMM%E4%B8%8Evolatile%E5%85%B3%E9%94%AE%E5%AD%97)
+- [Java的垃圾回收机制](https://zhangpan.site/2020/09/19/29.Java%20GC/)
 - [JVM类加载的机制](https://zhangpan.site/2020/12/25/33.jvm-class-load/)
 
 
 ### 多线程与并发
-- [JMM与volatile关键字](https://juejin.cn/post/6967739352784830494)
+- [JMM与volatile关键字](https://github.com/zhpanvip/AndroidNote/wiki/JMM%E4%B8%8Evolatile%E5%85%B3%E9%94%AE%E5%AD%97)
 - [synchronized的实现原理](https://juejin.cn/post/6973571891915128846)
 - [synchronized等待与唤醒机制](https://github.com/zhpanvip/AndroidNote/wiki/Java%E7%AD%89%E5%BE%85%E4%B8%8E%E5%94%A4%E9%86%92%E6%9C%BA%E5%88%B6)
 - [AQS的实现原理](https://juejin.cn/post/6975435256111300621#heading-6)
