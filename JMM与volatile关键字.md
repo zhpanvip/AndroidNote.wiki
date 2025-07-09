@@ -41,6 +41,6 @@ volatile关键字是Java虚拟机提供的最轻量级的同步机制。当一�
 
 
 
-
+https://www.pdai.tech/md/java/jvm/java-jvm-jmm.html
 
 [面试官没想到一个Volatile，我都能跟他扯半小时](https://juejin.cn/post/6844904149536997384)
