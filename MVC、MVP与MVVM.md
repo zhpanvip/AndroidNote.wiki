@@ -1,16 +1,20 @@
 ## 一、MVC (Model View Controller)
 
-MVC要解决的问题是控制层、数据处理层和界面交互进行解耦。
+MVC是 Model-View-Controller
+的简称。简单来说MVC是用户操作View，View调用Controller去操作Model层，然后Model层将数据返回给View层展示。
 
-- **Model:**  负责数据的处理和加载
-- **View:**  负责界面的展示
-- **Controller:** 负责逻辑控制。
+- 模型层(Model) 负责与数据库和网络层通信，并获取和存储应用的数据；
+- 视图层(View) 负责将 Model 层的数据做可视化的处理，同时处理与用户的交互；
+- 控制层(Controller) 用于建立Model层与View层的联系，负责处理主要的业务逻辑，并根据用户操作更新 Model 层数据。
 
-MVC的架构即通过 Controller 的控制操作 Model 层的数据，并返回给 View 展示。其关系如下图：
+MVC 的结构图如下图所示。
 
-![](https://pic1.zhimg.com/80/v2-9d1b8b206bc3b782bb5dbb103bbb73e4_720w.jpg)
+![image](https://github.com/user-attachments/assets/22879670-d908-4111-b329-13cf155eff69)
 
-用户触发View层事件通知 Controller 层，Controller 层通过访问服务器或者数据库，然后通知Model更新数据，Model层更新数据后会将数据通知给View层去展示。
+在 Android 项目的 MVC 架构中由于 Activity 同时充当了 View 层与 Controller 层两个角色，所以 Android 中的 MVC 更像下面的这种结构：
+
+![image](https://github.com/user-attachments/assets/ae0fe865-7d02-4e52-a0b4-e43f41953ba3)
+
 
 ### 1. MVC 的优点
 
@@ -25,21 +29,26 @@ MVC的架构即通过 Controller 的控制操作 Model 层的数据，并返回�
 - View 层与 Model 层存在依赖关系，Model层直接操作View，View的修改会导致Controller和Model都需要改动
 
 
-
 ## 二、MVP (Model View Presenter)
 
-MVP要解决的问题与MVC大同小异，即控制逻辑，数据处理逻辑以及界面交互解耦，同时，将MVC中的View和Model解耦。
+在 MVC 的基础上进行优化解决。即从 Activity 中剥离出控制层的逻辑，并阻断 Model 层与 View 层的耦合，Model 层不直接与 View 通信，而是在数据改变时让
+Model 通知控制控制层，控制层再通知 View 层去做界面更新，这就是 MVP 的架构思想。
+
+MVP 是 Model-View-Presenter 的简称。 简单来说 MVP 就是将 MVC 的 Controller 改为 Presenter，即把逻辑层的代码从 Activity 中抽离到了 Presenter 中，这样代码层次变得更加清晰，其次 Model 层不再持有 View 层，代码更加解耦。
 
 MVP 架构里，将逻辑，数据，界面的处理划分为三个部分，模型(Model)-视图(View)-控制器(Presenter)。各个部分的功能如下：
 
-- **Model模型：** 负责数据的处理和加载
-- **View视图：** 负责界面的展示
-- **Presenter控制器：**  负责逻辑控制
+- 模型层(Model) 与 MVC 中的一致，同样是负责与数据库和网络层通信，并获取和存储应用的数据，区别在于Model层不再与View层直接通信，而是与Presenter层通信。
+- 视图层(View) 负责将 Model 层的数据做可视化的处理，同时与Presenter层交互。跟MVC相比，MVP的View层与Model层不再耦合。
+- 控制层(Presenter) 主要负责处理业务逻辑，并监听Model层数据改变，然后调用View层刷新UI。
 
-MVP和MVC最大的不同就是View层和Model层不互相持有，都通过Presenter交互。View产生事件通知Presenter，Presenter中进行逻辑处理后通知Model更新数据，Model更新数据后通知数据给Presenter，Presenter再通知View更新界面。示意图如下：
+MVP 的结构图如下图所示。
 
-![](https://pic1.zhimg.com/80/v2-cdfc6c60e8be1a3b8caa7fe0697a2e0c_720w.jpg)
+![image](https://github.com/user-attachments/assets/47562464-fb41-4770-af02-eb9673ae0bd8)
 
+View 直接与 Presenter 层通信，当 View 层接收到用户操作后会调用 Presenter 层去处理业务逻辑。接着 Presenter 层通过 Model 去获取数据，Model 层获取到数据后又将最新的数据传回 Presenter。由于Presenter 层又持有 View 层的引用，进而将数据传给View层进行展示。
+
+MVP 和 MVC 最大的不同就是 View 层和 Model 层不互相持有，都通过 Presenter 交互。View 产生事件通知 Presenter，Presenter 中进行逻辑处理后通知 Model 更新数据，Model 更新数据后通知数据给 Presenter，Presenter 再通知 View 更新界面。
 
 
 ### 1. MVP 的优点
@@ -50,26 +59,23 @@ MVP和MVC最大的不同就是View层和Model层不互相持有，都通过Prese
 
 ### 2. MVP 的缺点
 
-- 会引入大量的接口，导致项目文件数量激增
-- 增大代码结构的复杂性
+- 引入大量的 IView、IPresenter接口实现类，增加项目的复杂度。
+- View 层与 Presenter 相互持有，存在耦合。
 
 ### MVVM (Model View ViewModel)
 
-MVVM要解决的问题是将控制逻辑、数据处理逻辑以及界面交互进行解耦，并且能将MVC中的View和Model解耦，还可以把MVP中的Presenter和View也解耦。
+MMVP 相比于 MVC 无疑有很多优点，但其自身也并非无懈可击，再加之 MVP 也并非 Google 官方推荐的架构，因此也只能算得上程序员对于 Android 项目架构优化的野路子。从 2015 年开始，Google 官方开始对 Android 项目架构做出指导，随后推出 DataBinding 组件以及后边一系列的 Jetpack 组件来帮助开发者优化项目架构。Google 官方给出的这一套指导架构就是 MVVM。MVVM 是 **Model-View-ViewModel** 的简称。这一架构在一定程度上解决了 MVP 架构中存在的问题。虽然近期官方的指导架构由 MVVM 变为了 MVI，但 MVVM 依然是目前Android项目的主流架构。
 
-MVVM架构中，将逻辑、数据、界面的处理分为三部分，即模型（Model）、视图（View）以及逻辑（ViewModel）。各个部分的功能如下：
+模型层(Model) 与 MVP 中的 Model 层一致，负责与数据库和网络层通信，获取并存储数据。与 MVP 的区别在于 Model 层不再通过回调通知业务逻辑层数据改变，而是通过观察者模式实现。
+视图(View) 负责将 Model 层的数据做可视化的处理，同时与 ViewModel 层交互。
+视图模型(ViewModel) 主要负责业务逻辑的处理，同时与 Model 层 和 View 层交互。与 MVP 的 Presenter 相比，ViewModel不再依赖View，使得解耦更加彻底。
 
-- **Model模型**：负责数据的加载和存储
-- **View视图**：负责界面的展示
-- **ViewModel控制器**：负责逻辑控制
+MVVM 架构的结构图如下:
 
-在 MVP 中，就是 View 和 Model 不相互持有，都通过 Presenter 做中转。这样可以使 View 和 Model 解耦。而在MVVM中解耦做的更彻底，ViewModel也不会持有View，其中ViewModel中的改动会自动反馈给View进行界面更新，而View的事件也会自动反馈给ViewModel。
+![image](https://github.com/user-attachments/assets/1267c5be-a4e7-4da5-a1cc-5e89253db150)
 
-![](https://pic4.zhimg.com/80/v2-f6f7c0e53f42e7d3291c7784b1b2d157_720w.jpg)
+MVVM 架构的本质是数据驱动，它的最大的特点是单向依赖。MVVM 架构通过观察者模式让 ViewModel 与 View 解耦，实现了 View 依赖 ViewModel，ViewModel 依赖 Model 的单向依赖。
 
-要达到这个效果，需要一些辅助工具，比较常用的是DataBinding。在MVVM中，数据流是由View产生事件，自动通知给ViewModel,ViewModel进行逻辑处理后通知Model更新数据。Model更新数据后，通知数据给ViewModel，ViewModel自动通知View更新界面。
+[MAndroid 架构思想与 MVVM 框架封装](https://juejin.cn/post/7147215414538272776)
 
-
-
-https://zhuanlan.zhihu.com/p/83635530
 
