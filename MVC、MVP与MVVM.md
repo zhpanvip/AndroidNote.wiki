@@ -62,7 +62,7 @@ MVP 和 MVC 最大的不同就是 View 层和 Model 层不互相持有，都通�
 - 引入大量的 IView、IPresenter接口实现类，增加项目的复杂度。
 - View 层与 Presenter 相互持有，存在耦合。
 
-### MVVM (Model View ViewModel)
+## 三、MVVM (Model View ViewModel)
 
 MMVP 相比于 MVC 无疑有很多优点，但其自身也并非无懈可击，再加之 MVP 也并非 Google 官方推荐的架构，因此也只能算得上程序员对于 Android 项目架构优化的野路子。从 2015 年开始，Google 官方开始对 Android 项目架构做出指导，随后推出 DataBinding 组件以及后边一系列的 Jetpack 组件来帮助开发者优化项目架构。Google 官方给出的这一套指导架构就是 MVVM。MVVM 是 **Model-View-ViewModel** 的简称。这一架构在一定程度上解决了 MVP 架构中存在的问题。虽然近期官方的指导架构由 MVVM 变为了 MVI，但 MVVM 依然是目前Android项目的主流架构。
 
