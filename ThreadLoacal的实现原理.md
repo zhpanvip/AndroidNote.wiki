@@ -40,37 +40,12 @@ ThreadLocal是一个线程内部的数据存储类，通过它可以在指定的
  在主线程中获得threadLocal中的值：null
 ```
 
-## ThreadLocal的源码分析
+### ThreadLocal的源码分析
 
 ThreadLocal是一个泛型类。它的重点是有一个ThreadLocalMap的静态内部类和两个核心方法，get和set。
 
-### 1.ThreadLocalMap
-ThreadLocalMap是一个存储(key,value)键值对的类，它的实现与HashMap有些类似，这里不再详细赘述。它比较特别的地方是它内部的节点Entry：
 
-```
-
-static class Entry extends WeakReference<ThreadLocal<?>> {
-            /** The value associated with this ThreadLocal. */
-            Object value;
-
-            Entry(ThreadLocal<?> k, Object v) {
-                super(k);
-                value = v;
-            }
-        }
-```
-Entry是位于ThreadLocalMap中的静态内部类，表示Map的节点(key，value),并且它继承了WeakReference,WeakReference泛型为ThreadLocal。看Entry的构造方法有两个参数ThreadLocal与一个Object，分别表示key和value。这里注意，在构造方法中将ThreadLocal作为参数调用了父类的构造方法，也就是ThreadLocalMap的key是一个弱引用，而value是一个强引用。意味着，当没有引用指向key时，key会在下一次垃圾回收时被JVM回收。
-
-那ThreadLocalMap在哪里使用了呢？其实就在线程Thread类中：
-```
-class Thread implements Runnable {
-    ThreadLocal.ThreadLocalMap threadLocals = null;
-}
-```
-可以看到Thread类中维护了一个ThreadLocalMap的成员变量。
-
-
-### 2.ThreadLocal的 set 方法分析
+#### 2.ThreadLocal的 set 方法分析
 
 set方法的源码如下：
 ```java
@@ -95,7 +70,7 @@ void createMap(Thread t, T firstValue) {
 ```
 上述代码首先获取到了当前线程，然后从当前线程中获取 ThreadLocalMap，ThreadLocalMap 是一个存储K-V的集合，我们后边分析。如果此时ThreadLocalMap 不为空，那么就通过 ThreadLocalMap 的 set 方法将值存储到当前线程对应的 ThreadLocalMap 中。如果 ThreadLocalMap 为空，那么就创建 ThreadLcoalMap，然后将值存储到 ThreadLocalMap 中。并且，这里我们注意到 ThreadLocalMap 的 key 是当前的 ThreadLocal。
 
-### 3.ThreadLocal 的 get 方法
+#### 3.ThreadLocal 的 get 方法
 ```
 static class Entry extends WeakReference<ThreadLocal<?>> {
     Object value;
@@ -156,6 +131,31 @@ get方法依然是先获取到当前线程，然后拿到当前线程的ThreadLo
 
 ## ThreadLocalMap
 
+ThreadLocalMap 是一个存储(key,value)键值对的类，它的实现与 HashMap 有些类似。它比较特别的地方是它内部的节点Entry：
+
+```
+
+static class Entry extends WeakReference<ThreadLocal<?>> {
+            /** The value associated with this ThreadLocal. */
+            Object value;
+
+            Entry(ThreadLocal<?> k, Object v) {
+                super(k);
+                value = v;
+            }
+        }
+```
+Entry是位于ThreadLocalMap中的静态内部类，表示Map的节点(key，value),并且它继承了WeakReference,WeakReference泛型为ThreadLocal。看Entry的构造方法有两个参数ThreadLocal与一个Object，分别表示key和value。这里注意，在构造方法中将ThreadLocal作为参数调用了父类的构造方法，也就是ThreadLocalMap的key是一个弱引用，而value是一个强引用。意味着，当没有引用指向key时，key会在下一次垃圾回收时被JVM回收。
+
+那 ThreadLocalMap 在哪里使用了呢？其实就在线程Thread类中：
+
+```
+class Thread implements Runnable {
+    ThreadLocal.ThreadLocalMap threadLocals = null;
+}
+```
+可以看到Thread类中维护了一个ThreadLocalMap的成员变量。
+
 ThreadLocalMap 是一个存储K-V类型的数据结构，并且 Thread 类中维护了一个 ThreadLocalMap 的成员变量。代码如下：
 
 ```
@@ -166,7 +166,7 @@ public class Thread implements Runnable {
 }
 
 ```
-ThreadLocalMap是ThreadLocal的内部类,ThreadLocalMap的类结构如下：
+ThreadLocalMap 是 ThreadLocal 的内部类,ThreadLocalMap 的类结构如下：
 
 ```
 static class ThreadLocalMap {
@@ -188,7 +188,7 @@ static class ThreadLocalMap {
 }
 ```
 
-### ThreadLocalMap 的 set 方法
+#### ThreadLocalMap 的 set 方法
 ```
 private void set(ThreadLocal<?> key, Object value) {
 
@@ -222,7 +222,7 @@ private void set(ThreadLocal<?> key, Object value) {
 ```
 通过ThreadLocalMap的set方法可以看出，ThreadLocalMap是一个哈希表结构。set方法是将value插入到哈希表中的操作。我们知道哈希表是会出现哈希冲突的，因此，上述代码首先使用线性探测再散列法进行哈希冲突的处理，然后再讲value封装成Entry，插入到Entry数组中。
 
-### ThreadLocalMap 的 getEntry 方法
+#### ThreadLocalMap 的 getEntry 方法
 
 private Entry getEntry(ThreadLocal<?> key) {
     int i = key.threadLocalHashCode & (table.length - 1);
