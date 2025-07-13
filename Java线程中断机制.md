@@ -73,7 +73,7 @@ interrupt方法中断线程仅仅是设置了一个中断标记，如果在线�
         thread.interrupt();
     }
 ```
-如下示例：
+- 当让线程进入休眠状态后，中断标记失效，如下示例：
 
 ```java
  public static void testInterrupt2() throws InterruptedException {
