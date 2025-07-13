@@ -48,7 +48,17 @@ ABA 问题的解决思路就是使用版本号。在变量前面追加上版本�
 
 ## Unsafe类
 
-Unsafe类存在于sun.misc包中，其内部方法操作可以像C的指针一样直接操作内存，单从名称看来就可以知道该类是非安全的，毕竟Unsafe拥有着类似于C的指针操作，因此总是不应该首先使用Unsafe类，Java官方也不建议直接使用的Unsafe类，据说Oracle正在计划从Java 9中去掉Unsafe类，但我们还是很有必要了解该类，因为Java中CAS操作的执行依赖于Unsafe类的方法，注意Unsafe类中的所有方法都是native修饰的，也就是说Unsafe类中的方法都直接调用操作系统底层资源执行相应任务，关于Unsafe类的主要功能点如下：
+Unsafe类存在于sun.misc包中，其内部方法操作可以像C的指针一样直接操作内存，单从名称看来就可以知道该类是非安全的，毕竟Unsafe拥有着类似于C的指针操作，因此总是不应该首先使用Unsafe类，Java官方也不建议直接使用的Unsafe类，从 Java 9 开始，Unsafe 的许多功能被迁移到新的 jdk.internal.misc.Unsafe 中，并且访问更加受限。官方推荐使用 VarHandle 作为替代方案，它提供了类似的内存操作能力但更安全。
+```java
+// Java 9+ 替代方案：VarHandle
+VarHandle handle = MethodHandles
+    .privateLookupIn(MyClass.class, MethodHandles.lookup())
+    .findVarHandle(MyClass.class, "field", int.class);
+
+handle.set(obj, 123);
+int value = (int) handle.get(obj);
+```
+我们还是很有必要了解该类，因为Java中CAS操作的执行依赖于Unsafe类的方法，注意Unsafe类中的所有方法都是native修饰的，也就是说Unsafe类中的方法都直接调用操作系统底层资源执行相应任务，关于Unsafe类的主要功能点如下：
 
 ### 1.内存管理，Unsafe类中存在直接操作内存的方法
 ```
