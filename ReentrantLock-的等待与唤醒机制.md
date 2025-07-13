@@ -1,3 +1,12 @@
+## ReentrantLock  Condition 概述 
+
+await方法会将执行的线程封装成 Node 加入到等待队列，然后开启一个循环检测这个node看是否被加入到了同步队列，如果被加入到同步队列，那么调用acquireQueued 开始排队竞争锁，如果没有被加入同步队列，则会一直挂起线程等待被唤醒。
+
+而signal方法则是将等待队列中的队首元素移动到同步队列，这样就触发了 await 方法的循环终结，继而能够执行 acquireQueued 方法。其流程如下图所示：
+
+![await_singal.png](https://p6-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/23db71e929f24c74b85c5ce0a070954d~tplv-k3u1fbpfcp-watermark.image)
+
+
 ## 一、认识Lock的Condition
 
 > 注：下文中将会多次出现**等待队列**这一关键词，这里指得是调用了await方法后处于等待状态的队列，赢注意与上篇文章中AQS中的**同步队列**做区分。同时，这里的**等待队列**等同于synchronized中的 _WaitSet集合。 
@@ -360,13 +369,3 @@ transferForSignal实际上就是做了一个队列的转移，将node从等待�
 
 总的来说signal方法会从等待队列的队首开始，尝试唤醒队首线程，如果该节点是CANCELLED状态，则继续唤醒下一个节点。当节点被唤醒后会将其加入到同步队列，接着wait方法停止自旋执行acquireQueued方法。
 
-
-
-## 总结
-
-通过对Condition的await与signal方法的分析，可以看得出来这两个方法并非独立存在，而是一个相互配合的关系。await方法会将执行的线程封装成Node加入到等待队列，然后开启一个循环检测这个node看是否被加入到了同步队列，如果被加入到同步队列，那么调用acquireQueued开始排队竞争锁，如果没有被加入同步队列，则会一直挂起线程等待被唤醒。而signal方法则是将等待队列中的队首元素移动到同步队列，这样就触发了await方法的循环终结，继而能够执行acquireQueued方法。其流程如下图所示：
-
-
-![await_singal.png](https://p6-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/23db71e929f24c74b85c5ce0a070954d~tplv-k3u1fbpfcp-watermark.image)
-
-关于Java线程的等待与唤醒机制，到这里就全部结束了，通过本篇文章的学习，更加深入的了解了线程等待与唤醒的原理，其实可以看得出来无论synchronized监视器锁的等待与唤醒还是Lock锁的等待与唤醒都有着类似的原理，只不过synchronized是虚拟机底层实现，而ReentrantLock是基于Java层的实现。
