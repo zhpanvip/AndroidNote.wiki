@@ -1,3 +1,14 @@
+## ThreadLocal 概述
+
+每个线程都持有一个 ThreadLocalMap, ThreadLocalMap 是一个位于 ThreadLocal 中的静态内部类。与 HashMap 类似，ThreadLocalMap 也是基于哈希表实现，与 HashMap 不同的是，ThreadLocalMap 是使用线性探测再散列法处理的哈希冲突使。ThreadLocalMap 有一个 Entry 数组，Entry  继承自 WeakReference<ThreadLocal<?>>，内部有一个 Object 的成员变量 value。也就是说它的 key 是 ThreadLocal，value是我们通过 ThreadLocal 的 set 设置的值。
+
+ThreadLocal 的 set 方法会首先获取到当前线程，并从线程中获取到 ThreadLocalMap,然后通过 ThreadLocalMap 的 set 方法将 ThreadLocal 与值设置到 ThreadLocalMap 中。ThreadLocalMap  的 set 方法就是一个插入到哈希表的过程。set  方法首先获取到 ThreadLocal 的哈希值，通过一个哈希函数获取到其在 ThreadLocalMap 中的存储位置,如果没有哈希冲突则直接将这个 Entry 放入该位置，如果出现哈希冲突，则通过线性探测再散列法探测空闲的位置进行插入操作。同时还会涉及到扩容问题，这里不再赘述。
+
+ThreadLocal 的 get 方法同样会先获取到当前线程，然后从线程中取出 ThreadLocalMap 并调用它的 getEntry(ThreadLocal<?> key), getEntry 方法则是从哈希表中查找值的过程，通过同样的哈希运算找到 Entry 的存储位置，如果当前位置刚好是要查找的 Entry 则直接返回，如果不是要查找的 Entry，则说明出现了哈希冲突。使用线性探测法查找 Entry 的存储位置，直到找到为止。
+
+可以看到，ThreadLocal 的 set 与 get 方法都是获取到当前的线程，然后从当前线程中的 ThreadLocalMap 进行插入或查找数据的。因此，如果调用 set 与 调用 get 方法不是同一个线程，那 get 方法肯定查找不到 set 的数据。由此，ThreadLocal 实现了线程级别的数据存储功能。
+
+
 ## ThreadLoacal是什么？
 
 ThreadLocal是一个线程内部的数据存储类，通过它可以在指定的线程中存储数据，且存储的数据只有在该线程中才能获取的到，其他线程无法获取。
