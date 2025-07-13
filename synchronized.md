@@ -198,8 +198,37 @@ public synchronized void add(){
 - (6) 轻量级锁抢锁失败，JVM会使用自旋锁，自旋锁不是一个锁状态，只是代表不断的重试，尝试抢锁。从JDK1.7开始，自旋锁默认启用，自旋次数由 JVM 决定。如果抢锁成功则执行同步代码，如果失败则继续执行步骤7;
 - (7) 自旋锁重试之后如果抢锁依然失败，同步锁会升级至重量级锁，锁标志位改为10。在这个状态下，未抢到锁的线程都会被阻塞。
 
-https://juejin.cn/post/6844903726545633287
+### 重量级锁的实现原理
+
+ObjectMonitor 中有五个重要部分，分别为_ower,_WaitSet,_cxq,_EntryList和 count。
+
+- _ower 用来指向持有monitor的线程，它的初始值为NULL,表示当前没有任何线程持有monitor。当一个线程成功持有该锁之后会保存线程的ID标识，等到线程释放锁后_ower又会被重置为NULL;
+- _WaitSet 调用了锁对象的wait方法后的线程会被加入到这个队列中；
+- _cxq  是一个阻塞队列，线程被唤醒后根据决策判读是放入cxq还是EntryList;
+- _EntryList 没有抢到锁的线程会被放到这个队列；
+- count 用于记录线程获取锁的次数，成功获取到锁后count会加1，释放锁时count减1。
+
+如果线程获取到对象的 monitor 后，就会将 monitor 中的 ower 设置为该线程的 ID，同时 monitor 中的 count 进行加 1.
+如果调用锁对象的 wait() 方法，线程会释放当前持有的 monitor，并将 owner 变量重置为 NULL，且 count 减 1,同时该线程会进入到_WaitSet 集合中等待被唤醒。
+
+另外_WaitSet，_cxq与_EntryList都是链表结构的队列，存放的是封装了线程的 ObjectWaiter 对象。如果不深入虚拟机查看相关源码很难理解这几个队列的作用。这里我简单说下它们之间的关系：
+
+在多条线程竞争 monitor 锁的时候，所有没有竞争到锁的线程会被封装成 ObjectWaiter 并加入 _EntryList 队列。
+当一个已经获取到锁的线程，调用锁对象的 wait 方法后，线程也会被封装成一个 ObjectWaiter 并加入到 _WaitSet 队列中。
+当调用锁对象的 notify 方法后，会根据不同的情况来决定是将 _WaitSet 集合中的元素转移到 _cxq 队列还是 _EntryList 队列。
+等到获得锁的线程释放锁后，又会根据条件来执行 _EntryList 中的线程或者将 _cxq 转移到 _EntryList 中再执行 _EntryList 中的线程。
+
+所以，可以看得出来，_WaitSet 存放的是处于 WAITING 状态等待被唤醒的线程。而 _EntryList 队列中存放的是等待锁的 BLOCKED 状态。_cxq 队列仅仅是临时存放，最终还是会被转移到 _EntryList 中等待获取锁。
+
+
+
+[这一次，彻底搞懂Java中的synchronized关键字](https://juejin.cn/post/6973571891915128846)
+
+[深入理解Java线程的等待与唤醒机制（一）](https://juejin.cn/post/6980002998361522190)
 
 [深入理解Java中synchronized关键字的实现原理](https://blog.csdn.net/u012723673/article/details/102681942)
 
+[死磕Synchronized底层实现--概论](https://juejin.cn/post/6844903726545633287)
+
 [死磕synchronized底层实现](https://juejin.cn/post/6844904196676780040)
+
