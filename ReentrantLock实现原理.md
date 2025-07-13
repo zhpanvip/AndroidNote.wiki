@@ -1,3 +1,12 @@
+## ReentrantLock 概述
+
+ReentranLock内部通过FairSync和NonfairSync来实现公平锁和非公平锁。它们都是继承与AQS实现，在AQS内部通过state来标记同步状态，如果state为0，线程可以直接获取锁，如果state大于0，则线程会被封装成Node节点进入CLH队列中等待执行。AQS的CLH队列是一个双向的链表结构，头结点是一个空的Node节点。新来的node节点会被插入队尾并开启自旋去判断它的前驱节点是不是头结点。如果是头结点则尝试获取锁，如果不是头结点，则根据条件进行挂起操作。
+
+画一个流程图大家可做参考：
+
+![aqs.png](https://p1-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/4b9d4b9b98e0483a9f3b4ac8071e226b~tplv-k3u1fbpfcp-watermark.image)
+
+
 ## 一、初识ReentranLock
 
 上篇文章我们深入分析了synchronized关键字的实现原理。那么本篇文章我们来认识一下Java中另外一个同步机制--ReentranLock。ReentranLock是在JDK1.5的java.util.concurrent包中引入的。相比synchronized，ReentranLock拥有更强大的并发功能。在深入分析ReentranLock之前，我们先来了解一下ReentranLock的使用。
@@ -632,16 +641,6 @@ private void unparkSuccessor(Node node) {
             LockSupport.unpark(s.thread);
     }
 ```
-
-## 五、总结
-
-关于ReentranLock与AQS的实现相对来说比较难以理解。本篇文章虽然写了很长的篇幅，但是也没有面面俱到，讲完ReentranLock与AQS的全部知识点。本篇文章的分析仅仅涉及到了排它锁（独占锁），没有分析ReentranLock共享锁的实现，关于Condition本篇文章并未涉及到。如果后边有时间，可以再写篇文章来分析Condition。
-
-最后，不妨概括一下ReentranLock独占锁拿锁和排队的流程：ReentranLock内部通过FairSync和NonfairSync来实现公平锁和非公平锁。它们都是继承与AQS实现，在AQS内部通过state来标记同步状态，如果state为0，线程可以直接获取锁，如果state大于0，则线程会被封装成Node节点进入CLH队列中等待执行。AQS的CLH队列是一个双向的链表结构，头结点是一个空的Node节点。新来的node节点会被插入队尾并开启自旋去判断它的前驱节点是不是头结点。如果是头结点则尝试获取锁，如果不是头结点，则根据条件进行挂起操作。
-
-画一个流程图大家可做参考：
-
-![aqs.png](https://p1-juejin.byteimg.com/tos-cn-i-k3u1fbpfcp/4b9d4b9b98e0483a9f3b4ac8071e226b~tplv-k3u1fbpfcp-watermark.image)
 
 
 [这一次，彻底搞懂Java中的ReentranLock实现原理
