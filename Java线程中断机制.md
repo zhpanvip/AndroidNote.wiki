@@ -1,5 +1,3 @@
-## Java线程中断机制
-
 线程中断即线程运行过程中被其他线程给打断了，线程中断相关的方法有：
 
 - 1、java.lang.Thread#interrupt
