@@ -118,6 +118,7 @@ boolean enqueueMessage(Message msg, long when) {
 
 而next方法是一个死循环，如果队列中有消息，则next方法会将Message移除队列并返回该Message，如果队列中没有消息该方法则会处于阻塞状态。
 
+```java
 Message next() {
 
     int pendingIdleHandlerCount = -1; // -1 only during first iteration
@@ -209,7 +210,7 @@ Message next() {
             }
     }
 }
-
+```
 
 **（3）Looper**
 Looper可以理解为一个消息泵，Looper的核心方法是loop。注意loop方法的第一行会首先通过myLooper来得到当前线程的Looper,接着拿到Looper中的MessageQueue，然后开启一个死循环，它会不断的通过MessageQueue的next方法将消息取出来，并执行。代码如下：
