@@ -277,5 +277,7 @@ public class AtomicInteger extends Number implements java.io.Serializable {
 ```
 通过上述的分析，可以发现AtomicInteger原子类的内部几乎是基于前面分析过Unsafe类中的CAS相关操作的方法实现的，这也同时证明AtomicInteger是基于无锁实现的，这里重点分析自增操作实现过程，其他方法自增实现原理一样。
 
+从 Java 9 开始，AtomicReference 的内部实现从基于 sun.misc.Unsafe 迁移到了基于 VarHandle，提供了更安全、更规范的实现方式。
+
 
 参考链接：https://blog.csdn.net/javazejian/article/details/72772470
