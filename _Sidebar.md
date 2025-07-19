@@ -57,7 +57,12 @@
 
 ## Android
 
-### [项目相关问题](https://github.com/zhpanvip/resume/blob/main/Answer.md)
+### 项目相关问题
+
+- [项目 1](https://github.com/zhpanvip/resume/blob/main/project1.md)
+- [项目 3](https://github.com/zhpanvip/resume/blob/main/project2.md)
+- [项目 3](https://github.com/zhpanvip/resume/blob/main/project3.md)
+- [HRQ&A](https://github.com/zhpanvip/AndroidNote/wiki/HR%E9%9D%A2%E5%B8%B8%E9%97%AE%E9%97%AE%E9%A2%98)
 
 ### Android基础知识
 
@@ -257,6 +262,3 @@
 #### [递归](https://github.com/zhpanvip/AndroidNote/wiki/%E9%80%92%E5%BD%92%E7%AE%97%E6%B3%95)
 #### [动态规划](https://github.com/zhpanvip/AndroidNote/wiki/%E7%AE%97%E6%B3%95%EF%BC%9A%E5%8A%A8%E6%80%81%E8%A7%84%E5%88%92)
 
-### 其它
-
-- [HR常见问题](https://github.com/zhpanvip/AndroidNote/wiki/HR%E9%9D%A2%E5%B8%B8%E9%97%AE%E9%97%AE%E9%A2%98)
