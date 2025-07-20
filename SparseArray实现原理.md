@@ -1,4 +1,12 @@
 
+## 概述
+
+SparseArray 是 Android 提供的键值对数据结构，​键为 int 类型，值为 Object 类型，核心设计目标是节省内存，适用于键为 int 且数据量较小的场景（如 RecyclerView 缓存、View 状态存储）。
+
+与 HashMap 相比 SparseArray 内部通过两个数组（int[] keys 和 Object[] values）存储数据，无额外 Entry 对象。同时避免自动装箱（直接存储 int 而非 Integer），减少对象开销。SparseArray 内部基于二分查找​（时间复杂度 O(log n)）实现，在插入与查询时通过二分查找来确定元素位置。删除时则是把值改为 DELETED 标记，避免频繁数组复制。
+
+SparseArray 的键仅支持 int 类型，在数据量大或者频繁增删时容易触发扩容，性能较差。
+
 ## 一、SparseArray的类结构
 
 SparseArray可以翻译为**稀疏数组**，从字面上可以理解为松散不连续的数组。虽然叫做Array，但它却是存储K-V的一种数据结构。其中Key只能是int类型，而Value是Object类型。我们来看下它的类结构：
