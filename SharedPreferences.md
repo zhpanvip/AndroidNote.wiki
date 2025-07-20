@@ -683,6 +683,24 @@ final Runnable awaitCommit = new Runnable() {
 
 如果 apply中的写入代码不执行完，主线程就一直卡住了，也就出现了我们上面的问题
 
+## 面试题：SharedPreferences 为什么会导致 ANR？
 
+SharedPreferences 导致 ANR（应用无响应）的核心原因与线程阻塞和磁盘 I/O 操作相关，具体表现为以下两点：
+
+**1. 主线程等待磁盘写入完成**
+
+- commit() 直接在主线程执行磁盘写入，若数据量大或磁盘性能差，会直接阻塞主线程，引发 ANR
+- apply() 方法的异步写入导致 ANR。虽然 apply() 是异步的，但它会将写入任务加入 QueuedWork 队列，由系统在合适的时机（如 Activity/Service 生命周期切换时）执行。若此时主线程调用 handleStopActivity 等方法，会触发 QueuedWork.waitToFinish()，等待所有异步写入完成。若写入任务耗时（如大文件或频繁操作），主线程会被阻塞，导致 ANR。
+
+**2. ​初始化时的数据加载阻塞**
+
+SharedPreferences 首次加载时需从磁盘解析 XML 文件到内存，若文件过大（如存储大量键值对），子线程的加载过程可能耗时较长，导致后续 getXxx() 方法调用时主线程阻塞
+
+
+**优化建议**
+
+- 避免在主线程调用 commit()，优先使用 apply()。
+- 减少单个 SharedPreferences 文件的数据量，拆分存储为多个小文件。
+- 对于高频读写场景，考虑使用更高效的数据存储方案（如 Room 数据库）
 
 参考：https://www.jianshu.com/p/40e42da910e2
