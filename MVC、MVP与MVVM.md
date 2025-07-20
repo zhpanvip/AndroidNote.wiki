@@ -15,19 +15,45 @@ MVC 的结构图如下图所示。
 
 ![image](https://github.com/user-attachments/assets/ae0fe865-7d02-4e52-a0b4-e43f41953ba3)
 
+代码示例：
 
-### 1. MVC 的优点
+```java
+public class MainActivity extends AppCompactActivity implements LoginListener {
 
-- 结构清晰，职责划分清晰
-- 降低耦合
-- 有利于组件重用
+    private LoginModel loginModel;
 
-### 2. MVC的缺点
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        model = new LoginModel();
+        findViewbyId(R.id.btn_fetch_data).setOnClickListener(view -> {
+                    String username = findViewById(R.id.et_username).getText().toString();
+                    String password = findViewById(R.id.et_password).getText().toString();
+                    loginModel.login(username, password, this);
+                }
+        );
+    }
 
-- Android中 Activity/Fragment 承担了View 和Controller两个角色，导致Activity/Fragment中代码庞大。
+    @Override
+    public void onSuccess(User data) {
+        // Update UI
+    }
 
-- View 层与 Model 层存在依赖关系，Model层直接操作View，View的修改会导致Controller和Model都需要改动
+    @Override
+    public void onFailed(String msg) {
+        // Update UI
+    }
+}
+```
 
+###  MVC的缺点
+
+- Android中 Activity/Fragment 承担了View 和Controller两个角色，导致Activity/Fragment中代码庞大；
+
+- View 层与 Model 层存在依赖关系，Model层直接操作View，View的修改会导致Controller和Model都需要改动；
+
+- 开发时不注重分层，Model层代码也被塞进了Activity/Fragment，使得代码层次更加混乱。
 
 ## 二、MVP (Model View Presenter)
 
@@ -49,6 +75,91 @@ MVP 的结构图如下图所示。
 View 直接与 Presenter 层通信，当 View 层接收到用户操作后会调用 Presenter 层去处理业务逻辑。接着 Presenter 层通过 Model 去获取数据，Model 层获取到数据后又将最新的数据传回 Presenter。由于Presenter 层又持有 View 层的引用，进而将数据传给View层进行展示。
 
 MVP 和 MVC 最大的不同就是 View 层和 Model 层不互相持有，都通过 Presenter 交互。View 产生事件通知 Presenter，Presenter 中进行逻辑处理后通知 Model 更新数据，Model 更新数据后通知数据给 Presenter，Presenter 再通知 View 更新界面。
+
+代码示例：
+```java
+public class MainActivity extends AppCompatActivity implements ILoginView {
+
+    private LoginPresenter presenter;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        presenter = new LoginPresenter(this);
+        findViewById(R.id.button).setOnClickListener(v -> {
+            String username = findViewById(R.id.et_username).getText().toString();
+            String password = findViewById(R.id.et_password).getText().toString();
+            presenter.login(username, password);
+        });
+    }
+
+    @Override
+    public void loginSuccess(User user) {
+        // Update UI.
+    }
+
+    @Override
+    public void loginFailer(String msg) {
+        // Update UI.
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        presenter.onDestroy();
+    }
+
+    @Override
+    public void showLoading() {
+
+    }
+
+    @Override
+    public void dismissLoading() {
+    }
+}
+```
+
+```
+public class LoginPresenter {
+
+    // Model 层 
+    private LoginModel model;
+
+    // View 层 
+    private ILoginView view;
+
+    public LoginPresenter(LoginView view) {
+        this.model = new LoginModel();
+        this.view = view;
+    }
+
+    public void login(String username, String password) {
+        view.showLoading();
+        model.login(username, password, new LoginListener() {
+            @Override
+            public void onSuccess(User user) {
+                view.loginSuccess(user);
+                view.dismissLoading();
+            }
+
+            @Override
+            public void onFailed(String msg) {
+                view.loginFailer(msg);
+                view.dismissLoading();
+            }
+        });
+    }
+
+    @Override
+    public void onDestory() {
+        // recycle instance.
+    }
+}
+```
+
 
 
 ### 1. MVP 的优点
