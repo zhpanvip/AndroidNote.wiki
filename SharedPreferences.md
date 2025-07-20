@@ -699,8 +699,9 @@ SharedPreferences 首次加载时需从磁盘解析 XML 文件到内存，若文
 
 **优化建议**
 
-- 避免在主线程调用 commit()，优先使用 apply()。
-- 减少单个 SharedPreferences 文件的数据量，拆分存储为多个小文件。
-- 对于高频读写场景，考虑使用更高效的数据存储方案（如 Room 数据库）
+- 避免在主线程调用 commit()，优先使用 apply()；
+- 减少单个 SharedPreferences 文件的数据量，拆分存储为多个小文件；
+- 使用 DataStore 替换 SharedPreferences ；
+- 对于高频读写场景，考虑使用更高效的数据存储方案（如 Room 数据库）；
 
 参考：https://www.jianshu.com/p/40e42da910e2
