@@ -1,9 +1,9 @@
 
 ### Handler 机制原理概述
 
-Android Handler 机制是一个标准的 **“生产者-消费者”** 模式。Handler 是“生产者-消费者”模型中的生产者，Looper 是“生产者-消费者”模型中的消费者。而 MessageQueue 则为“生产者-消费者”的缓冲队列。Handler 通过 postXxx() 方法发送出 Message，并将 Message 存入 MessageQueue 中，Message 通过 target 持有了Handler。在插入MessapgeQueue之后通过 nativeWake 方法唤醒消费者。
+Android Handler 机制是一个标准的 **“生产者-消费者”** 模式。Handler 是生产者，Looper 是消费者。而 MessageQueue 则为“生产者-消费者”的缓冲队列。Handler 通过 postXxx() 方法发送出 Message，并将 Message 存入 MessageQueue 中，Message 通过 target 持有了Handler。在插入MessapgeQueue之后通过 nativeWake 方法唤醒消费者。
 
-Looper 作为消费者，它的职责是从缓冲队列 MessageQueue 中不断的取出 Message，并通过 Message.target 回调给 Handler。
+Looper 作为消费者，它的职责是通过缓冲队列 MessageQueue 的 next 方法不断的取出 Message 进行消费，并通过 Message.target 回调给 Handler，当 MessageQueue 为空时，next 方法会被阻塞，从而让 Android 进程不被结束运行。
 
 MessapgeQueue 作为缓冲队列，它的职责是存放 Looper 来不及处理的消息。在 Android 的消息机制中，MessapgeQueue 是一个具有优先级的缓冲队列。在插入消息时，MessapgeQueue 会根据消息的优先级对消息进行排序，优先级高的先执行，优先级低的后执行。消息的优先级可以分为三个等级。
 
