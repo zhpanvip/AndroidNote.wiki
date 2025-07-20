@@ -1,8 +1,4 @@
 
-
-[AndroidNote](https://github.com/zhpanvip/AndroidNote/wiki)是笔者花费了大量精力整理的Java基础和Android进阶常问面试题集合。最近在整理SparseArray这一知识点的时候，发现网上大多数SparseArray原理分析的文章都存在很多问题（可以说很多作者并没有读懂SparseArray的源码），也正因此，才有了这篇SparseArray原理的文章。我们知道，SparseArray与ArrayMap是Android中高效存储K-V的数据结构，也是是Android面试中的常客，弄懂它们的实现原理是很有必要的，本篇文章就以SparseArray的源码为例进行深入分析。
-
-
 ## 一、SparseArray的类结构
 
 SparseArray可以翻译为**稀疏数组**，从字面上可以理解为松散不连续的数组。虽然叫做Array，但它却是存储K-V的一种数据结构。其中Key只能是int类型，而Value是Object类型。我们来看下它的类结构：
