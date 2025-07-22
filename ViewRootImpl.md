@@ -10,7 +10,10 @@
 8. ViewRootImpl与[Choreograhper](post/Choreographer%E8%AF%A6%E8%A7%A3.md)配合负责执行View的绘制流程
 9. [ImputManagerService](https://github.com/zhpanvip/AndroidNote/wiki/InputManagerService)->ViewRootimpl配合[Choreograhper](post/Choreographer%E8%AF%A6%E8%A7%A3.md)处理触摸事件的传递
 
-
+ViewRootImpl 核心功能有三点：
+- 负责与 WindowManager 配合，将 View 添加至Window；
+- 负责 View 的刷新及 View 绘制流程的调用；
+- 分发输入事件，将触摸事件分发到 DecorView.
 
 
 ViewRootImpl是一个Android视图层次结构的顶部，是View和WindowManager的桥梁。ViewRootImpl与Choreographer协同完成View的绘制，也负责接收底层的触摸事件和对触摸事件的中转分发。
