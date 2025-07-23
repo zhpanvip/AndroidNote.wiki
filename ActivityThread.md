@@ -1,6 +1,6 @@
 ## ActivityThread初始化
 
-Android程序的应用入口，main方法中主要初始化了Looper，实例化了ActivityThread，最后开启Looper循环。
+ActivityThread 是 Android 程序应用的入口。Java 的 main 方法就在此类中。在 main 方法中会初始化主线程的 Looper。并实例化了一个 ActivityThread。最后通过  Looper.loop 方法开启循环读取 MessageQueue 中的消息。如果 MessageQueue  中没有消息，那么 Looper.loop 方法则一直处于阻塞状态。main 的核心代码如下:
 
 ```java
 public static void main(String[] args) {
@@ -21,11 +21,11 @@ public static void main(String[] args) {
 }
 ```
 
-prepareMainLooper方法会通过myLooper去初始化主线程的Looper，主线程Looper是一个位于Looper内部的静态成员变量sMainLooper
+prepareMainLooper 方法会通过 myLooper 初始化主线程的 Looper，主线程 Looper 是一个位于 Looper 内部的静态成员变量 sMainLooper。
 
 ```java
 public static void prepareMainLooper() {
-    // 初始化Looper,设置为禁止退出
+    // 初始化 Looper,设置为禁止退出
     prepare(false);
     synchronized (Looper.class) {
         if (sMainLooper != null) {
@@ -47,9 +47,9 @@ public static @Nullable Looper myLooper() {
 }
 ```
 
-关于Looper更多知识参考Handler。
+关于 Looper 更多知识参考[Handler 实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)。
 
-## ActivityThread与Activity启动
+## ActivityThread 与 Activity 启动
 
 main方法中会调用ActivityThread的构造方法进行初始化，它的构造方法如下：
 
