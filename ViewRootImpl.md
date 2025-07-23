@@ -13,8 +13,8 @@
 ViewRootImpl 核心功能有以下几点：
 - **连接 View 与 WindowManager：** 作为 DecorView 的管理者，负责将视图层级树与 WindowManager 关联，通过 setView() 方法将 DecorView 添加到 WMS；
 - **视图绘制管理**​
-    - 触发测量（Measure）、布局（Layout）、绘制（Draw）流程，通过 performTraversals() 方法协调三大过程视图绘制管理​ 负责 View 的刷新及 View 绘制流程的调用；
     - 基于 Choreographer 实现 VSync 同步，优化绘制性能
+    - 触发测量（Measure）、布局（Layout）、绘制（Draw）流程，通过 performTraversals() 方法协调三大过程视图绘制管理​ 负责 View 的刷新及 View 绘制流程的调用；
 - **事件分发​：** 接收系统输入事件（如触摸、按键），通过 dispatchInputEvent() 分发给视图树处理
 - **图形表面管理​：** 维护 Surface 对象，通过 SurfaceControl 与 SurfaceFlinger 交互，完成绘制内容的合成与显示
 - **窗口生命周期管理​：** 处理窗口的创建、更新、销毁，与 WMS 交互管理窗口属性（如位置、大小、焦点）
