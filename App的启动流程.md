@@ -4,7 +4,7 @@ Activity 的启动是从客户端调用 Activity 的 startActivity 开始的。�
 
 在 ATMS 中经过一些了的方法调用，最终将启动过程交给了 ActivityStarter。在 ActivityStarter 中会查找当前启动的 Activity 的目标任务栈 Task。接着将启动流程交给了 Task。
 
-Task 中会根据 Activity 的启动模式以及任务栈的状态来确定是否需要重新创建 Activity，如果需要新创建 Activity，则通过 **ClientTransaction** 提交一个 LaunchActivityItem 事务项，并设置生命周期事务项为 ResumeActivityItem，开始启动 Activity。
+Task 中会根据 Activity 的启动模式以及任务栈的状态来确定是否需要创建 Activity，如果需要新创建 Activity，则通过 **ClientTransaction** 提交一个 LaunchActivityItem 事务项，并设置生命周期事务项为 ResumeActivityItem，开始启动 Activity。
 
 ClientTransaction  通过 **ActivityThread#ApplicationThread** 调用 scheduleTransaction 来执行设置的 ClientTransactionItem  。这里 ApplicationThread 是客户端的 Binder 代理。它继承了 IApplicationThread.Stub。至此，Activity的启动流程又从服务端回到了客户端。
 
