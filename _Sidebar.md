@@ -39,6 +39,7 @@
 
 ## 设计模式
 - [设计模式六大原则](https://github.com/zhpanvip/AndroidNote/wiki/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%EF%BC%9A%E5%85%AD%E5%A4%A7%E5%8E%9F%E5%88%99)
+- [建造者模式](https://github.com/zhpanvip/AndroidNote/wiki/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%EF%BC%9A%E5%BB%BA%E9%80%A0%E8%80%85%E6%A8%A1%E5%BC%8F)
 - [单例模式](https://github.com/zhpanvip/AndroidNote/wiki/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%EF%BC%9A%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F)
 - [静态代理](https://github.com/zhpanvip/AndroidNote/wiki/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%EF%BC%9A%E4%BB%A3%E7%90%86%E6%A8%A1%E5%BC%8F#%E4%B8%80%E9%9D%99%E6%80%81%E4%BB%A3%E7%90%86)
 - [动态代理](https://github.com/zhpanvip/AndroidNote/wiki/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%EF%BC%9A%E4%BB%A3%E7%90%86%E6%A8%A1%E5%BC%8F#%E4%BA%8C%E5%8A%A8%E6%80%81%E4%BB%A3%E7%90%86)
