@@ -119,7 +119,7 @@
 
 ### Activity启动
 
-- [Activity启动流程](https://github.com/zhpanvip/AndroidNote/wiki/App%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
+- [Activity启动流程](https://github.com/zhpanvip/AndroidNote/wiki/Activity-%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
 - [ActivityManagerService](https://github.com/zhpanvip/AndroidNote/wiki/AMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
 - [ActivityThread](https://github.com/zhpanvip/AndroidNote/wiki/ActivityThread)
 - [ActivityRecord](https://github.com/zhpanvip/AndroidNote/wiki/ActivityRecord)
@@ -135,7 +135,7 @@
 - [SurfaceFlinger](https://github.com/zhpanvip/AndroidNote/wiki/SurfaceFlinger)
 - [ViewRootImpl](https://github.com/zhpanvip/AndroidNote/wiki/ViewRootImpl)
 - [APP启动流程](https://github.com/zhpanvip/AndroidNote/wiki/App%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
-- [Activity启动流程](https://github.com/zhpanvip/AndroidNote/wiki/App%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
+- [Activity启动流程](https://github.com/zhpanvip/AndroidNote/wiki/Activity-%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
 - [PMS 安装与签名校验](https://github.com/zhpanvip/AndroidNote/wiki/PMS%E5%AE%89%E8%A3%85%E4%B8%8E%E7%AD%BE%E5%90%8D%E6%A0%A1%E9%AA%8C)
 - [Dalvik 与 ART](https://github.com/zhpanvip/AndroidNote/wiki/Dalvik%E4%B8%8EART)
 
