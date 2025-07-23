@@ -8,8 +8,6 @@
 - [Java注解与反射](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E6%B3%A8%E8%A7%A3%E4%B8%8E%E5%8F%8D%E5%B0%84)
 - [Java 字符串](https://github.com/zhpanvip/AndroidNote/wiki/Java-%E4%B8%AD%E7%9A%84%E5%AD%97%E7%AC%A6%E4%B8%B2)
 
-
-
 ### Java集合框架
 - [arrayList与LinkedList](https://github.com/zhpanvip/AndroidNote/wiki/ArrayList%E4%B8%8ELinkedList)
 - [Hash表](https://github.com/zhpanvip/AndroidNote/wiki/Hash%E8%A1%A8%E4%B8%8EHashMap)
@@ -120,7 +118,6 @@
 ### Activity启动
 
 - [Activity启动流程](https://github.com/zhpanvip/AndroidNote/wiki/Activity-%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
-- [ActivityManagerService](https://github.com/zhpanvip/AndroidNote/wiki/AMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
 - [ActivityThread](https://github.com/zhpanvip/AndroidNote/wiki/ActivityThread)
 - [ActivityRecord](https://github.com/zhpanvip/AndroidNote/wiki/ActivityRecord)
 - [Instrumentation](https://github.com/zhpanvip/AndroidNote/wiki/Instrumentation)
