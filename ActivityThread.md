@@ -48,11 +48,11 @@ public static @Nullable Looper myLooper() {
 }
 ```
 
-关于 Looper 更多知识参考[Handler 实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)。
+关于 Looper 更多知识参考[[Handler 实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)。
 
 ## ActivityThread 与 Application 的创建
 
-main方法中会调用ActivityThread的构造方法进行初始化，它的构造方法如下：
+在上一章中，main 方法中会调用 ActivityThread 的构造方法进行初始化，它的构造方法如下：
 
 ```java
 ActivityThread() {
@@ -61,9 +61,9 @@ ActivityThread() {
 }
 ```
 
-构造方法初始化了ResourcesManager的单利，ResourcesManager是APP的资源管理类，所有的资源文件都是由它来管理的。
+构造方法初始化了 ResourcesManager 的单利，ResourcesManager 是 APP 的资源管理类，所有的资源文件都是由它来管理的。
 
-ActivityThread实例化成功后会调用自身的的attach方法，
+接着 main 方法中在 ActivityThread 实例化成功后会调用了自身的 attach 方法，且 attach 方法的参数为 false。attach 方法的核心代码如下：
 
 ```java
 private void attach(boolean system) {
@@ -71,129 +71,171 @@ private void attach(boolean system) {
     mSystemThread = system;
     if (!system) {
         // ...
-        final IActivityManager mgr = ActivityManagerNative.getDefault();
+        android.ddm.DdmHandleAppName.setAppName("<pre-initialized>",
+                                                    UserHandle.myUserId());
+        RuntimeInit.setApplicationObject(mAppThread.asBinder());
+        final IActivityManager mgr = ActivityManager.getService();
         try {
-            mgr.attachApplication(mAppThread);
+            mgr.attachApplication(mAppThread, startSeq);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
         }
+        // Watch for getting close to heap limit.
+        BinderInternal.addGcWatcher(new Runnable() {
+            @Override public void run() {
+                if (!mSomeActivitiesChanged) {
+                    return;
+                }
+                Runtime runtime = Runtime.getRuntime();
+                long dalvikMax = runtime.maxMemory();
+                long dalvikUsed = runtime.totalMemory() - runtime.freeMemory();
+                if (dalvikUsed > ((3*dalvikMax)/4)) {
+                    if (DEBUG_MEMORY_TRIM) Slog.d(TAG, "Dalvik max=" + (dalvikMax/1024)
+                            + " total=" + (runtime.totalMemory()/1024)
+                            + " used=" + (dalvikUsed/1024));
+                    mSomeActivitiesChanged = false;
+                    try {
+                        ActivityTaskManager.getService().releaseSomeActivities(mAppThread);
+                    } catch (RemoteException e) {
+                        throw e.rethrowFromSystemServer();
+                    }
+                }
+            }
+        });
         // ...
     }
     // ...
 }
 ```
 
-在AMS中已经分析了ActivityManagerNative.getDefault()方法，这个方法会返回一个AMS的Binder代理ActivityManagerProxy。接着通过ActivityManagerProxy调用attachApplication方法，
+attach 方法中代码可以分为两块：
+
+1. 设置 GC 监听
+   这块代码比较简单，通过 BinderInternal.addGcWatcher 方法设置了一个 GC 监听。在监听到 GC 发生时，则判断当前虚拟机使用的内存如果大于总内存的3/4，则尝试回收一些 Activity。
+2. 获取 system_server 中 ActivityManagerService 的代理
+   ActivityManagerNative.getDefault() 获取到的是 IActivityManager。IActivityManager 是一个 AIDL 类。代码编译后会生成一个 IActivityManager#Stub 类。在系统源码中由 ActivityManagerService 继承了 IActivityManager#Stub。也就是说 IActivityManager 是一个 Binder 类。可以把它看作是 AMS 在客户端的代理。接着通过 IActivityManager 调用 attachApplication 方法，这是一次跨进程的通信。
+
 
 ```java
-// ActivityManagerProxy
-public void attachApplication(IApplicationThread app) throws RemoteException
-{
-    Parcel data = Parcel.obtain();
-    Parcel reply = Parcel.obtain();
-    data.writeInterfaceToken(IActivityManager.descriptor);
-    data.writeStrongBinder(app.asBinder());
-    mRemote.transact(ATTACH_APPLICATION_TRANSACTION, data, reply, 0);
-    reply.readException();
-    data.recycle();
-    reply.recycle();
-}
+    // frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java
+    public final void attachApplication(IApplicationThread thread, long startSeq) {
+        if (thread == null) {
+            throw new SecurityException("Invalid application interface");
+        }
+        synchronized (this) {
+            int callingPid = Binder.getCallingPid();
+            final int callingUid = Binder.getCallingUid();
+            final long origId = Binder.clearCallingIdentity();
+            attachApplicationLocked(thread, callingPid, callingUid, startSeq);
+            Binder.restoreCallingIdentity(origId);
+        }
+    }
 ```
 
-这是一次跨进程的通信，注意ATTACH_APPLICATION_TRANSACTION这个参数，AMS收到请求后会在onTranscation方法中判断如果code是ATTACH_APPLICATION_TRANSACTION则会调用attachApplication
+在 attachApplication 中又调用了 attachApplicationLocked 方法：
 
 ```java
-// ActivityManagerService
-@Override
-public final void attachApplication(IApplicationThread thread) {
-    synchronized (this) {
-        int callingPid = Binder.getCallingPid();
-        final long origId = Binder.clearCallingIdentity();
-        attachApplicationLocked(thread, callingPid);
-        Binder.restoreCallingIdentity(origId);
-    }
-}
-```
-
-在AMS中调用了attachApplicationLocked方法
-
-```java
-// ActivityManagerService
-
-private final boolean attachApplicationLocked(IApplicationThread thread,
-        int pid) {
-		// 通过进程id查找进程
-    ProcessRecord app;
-    if (pid != MY_PID && pid >= 0) {
-        synchronized (mPidsSelfLocked) {
-            app = mPidsSelfLocked.get(pid);
-        }
-    } else {
-        app = null;
-    }
-
-    if (app == null) {
-        if (pid > 0 && pid != MY_PID) {
-            // 杀进程操作
-            Process.killProcessQuiet(pid);
-            // 这边的TODO在后边版本中实现，避免多进程保活
-            // TODO: killProcessGroup(app.info.uid, pid);
-        } else {
-            try {
-                thread.scheduleExit();
-            } catch (Exception e) {
-                // Ignore exceptions.
-            }
-        }
-        return false;
-    }
-
-		// ...
-
-    try {
+// frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java
+    private void attachApplicationLocked(@NonNull IApplicationThread thread,
+            int pid, int callingUid, long startSeq) {
         // ...
-      
-        // 创建Application
-        thread.bindApplication(processName, appInfo, providers, app.instrumentationClass,
-                profilerInfo, app.instrumentationArguments, app.instrumentationWatcher,
-                app.instrumentationUiAutomationConnection, testMode, enableOpenGlTrace,
-                isRestrictedBackupMode || !normalMode, app.persistent,
-                new Configuration(mConfiguration), app.compat,
-                getCommonServicesLocked(app.isolated),
-                mCoreSettingsObserver.getCoreSettingsLocked());
-     
-    } 
-
-
-    // See if the top visible activity is waiting to run in this process...
-    if (normalMode) {
+       
         try {
-            // 用于创建Activity
-            if (mStackSupervisor.attachApplicationLocked(app)) {
-                didSomething = true;
+            // ...
+            if (app.getIsolatedEntryPoint() != null) {
+                // This is an isolated process which should just call an entry point instead of
+                // being bound to an application.
+                thread.runIsolatedEntryPoint(
+                        app.getIsolatedEntryPoint(), app.getIsolatedEntryPointArgs());
+            } else {
+                // ...
+
+                thread.bindApplication(
+                        processName,
+                        appInfo,
+                        app.sdkSandboxClientAppVolumeUuid,
+                        app.sdkSandboxClientAppPackage,
+                        isSdkInSandbox,
+                        providerList,
+                        instrumentationName,
+                        profilerInfo,
+                        instrumentationArgs,
+                        instrumentationWatcher,
+                        instrumentationUiConnection,
+                        testMode,
+                        mBinderTransactionTrackingEnabled,
+                        enableTrackAllocation,
+                        isRestrictedBackupMode || !normalMode,
+                        app.isPersistent(),
+                        preBindInfo.configuration,
+                        app.getCompat(),
+                        getCommonServicesLocked(app.isolated),
+                        mCoreSettingsObserver.getCoreSettingsLocked(),
+                        buildSerial,
+                        autofillOptions,
+                        contentCaptureOptions,
+                        app.getDisabledCompatChanges(),
+                        app.getLoggableCompatChanges(),
+                        serializedSystemFontMap,
+                        mApplicationSharedMemoryReadOnlyFd,
+                        app.getStartElapsedTime(),
+                        app.getStartUptime());
             }
-        } 
-       // ...
+
+            // ...
+
+            
+
+            // See if the top visible activity is waiting to run in this process...
+            if (com.android.server.am.Flags.expediteActivityLaunchOnColdStart()) {
+                if (normalMode) {
+                    // ActivityTaskManager#LocalService.attachApplication
+                    mAtmInternal.attachApplication(app.getWindowProcessController());
+                }
+            }
+            updateOomAdjLocked(app, OOM_ADJ_REASON_PROCESS_BEGIN);
+            checkTime(startTime, "attachApplicationLocked: after updateOomAdjLocked");
+
+            if (!mConstants.mEnableWaitForFinishAttachApplication) {
+                finishAttachApplicationInner(startSeq, callingUid, pid);
+            }
+            maybeSendBootCompletedLocked(app, isRestrictedBackupMode);
+        } catch (Exception e) {
+            // ...
+            return;
+        }
     }
-
-		// ...
-  
-
-    return true;
-}
 ```
 
-这个方法中有两点比较重要
-
-1. thread.bindApplication 用于创建Application，这里的thread对象是ApplicationThread在AMS中的代理对象。这里的bindApplication方法最终会调用ApplicationThread.bindApplication方法，该方法会向ActivityThread的消息对应发送BIND_APPLICATION的消息。消息的处理最终会调用Application.onCreate方法，因此Application的onCreate方法的调用时机比任何Activity的onCreate方法都要早。
+thread.bindApplication 用于创建 Application，这里的 thread 对象是 ApplicationThread 在 AMS 中的代理对象。这里的bindApplication 方法最终会调用 ApplicationThread.bindApplication 方法，该方法会向 ActivityThread 的消息对应发送BIND_APPLICATION 的消息。消息的处理最终会调用 Application.onCreate 方法，因此 Application 的 onCreate 方法的调用时机比任何Activity 的 onCreate 方法都要早。
 
 ```java
-public final void bindApplication(String processName, ApplicationInfo appInfo,
+public final void bindApplication(String processName, ApplicationInfo appInfo,/**... 省略其它参数**/)
     // ...
     // 通过Handler发送 BIND_APPLICATION 的消息。                         
     sendMessage(H.BIND_APPLICATION, data);
 }
 ```
 
-在ActivityThread的内部类H（继承Handler）中的handleMessage方法中判断如果是BIND_APPLICATION类型的消息则会调用了handleBindApplication(data)方法。
+在ActivityThread的内部类 H（继承Handler）中的 handleMessage 方法中判断如果是 BIND_APPLICATION 类型的消息则会调用了handleBindApplication(data) 方法。如下：
+
+```java
+public void handleMessage(Message msg) {
+   
+    switch (msg.what) {
+        case BIND_APPLICATION:
+            Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "bindApplication");
+            AppBindData data = (AppBindData)msg.obj;
+            handleBindApplication(data);
+            Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+            break;
+        // ...
+            
+    }
+}    
+```
+
+
 
 ```java
 private void handleBindApplication(AppBindData data) {
@@ -224,7 +266,7 @@ private void handleBindApplication(AppBindData data) {
 }
 ```
 
-handleBindApplication方法做了简化，这里主要是初始化Instrumentation，并调用Instrumentation.callApplicationOnCreate方法执行Application的onCreate。callApplicationOnCreate源码如下：
+handleBindApplication方法做了简化，这里主要是初始化 Instrumentation，并调用 Instrumentation.callApplicationOnCreate 方法执行 Application 的 onCreate。callApplicationOnCreate 源码如下：
 
 ```java
 public void callApplicationOnCreate(Application app) {
@@ -232,23 +274,71 @@ public void callApplicationOnCreate(Application app) {
 }
 ```
 
-代码很简单，仅仅是调用了Application的onCreate方法，此时，我们项目里边声明的Application的onCreate方法被调用。
+代码很简单，仅仅是调用了Application的onCreate方法，此时，我们项目里边声明的 Application 的 onCreate 方法被调用。
 
-2. mStackSupervisor.attachApplicationLocked(app) 用于创建Activity。 mStackSupervisor是AMS的成员变量，为Activity堆栈管理辅助类的实例。该方法最终会通过ApplicationThread类的scheduleLaunchActivity方法，该方法也是通过向ActivityThread的消息队列发送创建Activity的Message，并最终在ActivityThread中完成Activity的创建。
+mAtmInternal.attachApplication 用于创建 Activity。实际调用的是 ActivityTaskManager#LocalService.attachApplication。代码如下：
 
 ```java
-// ActivityThread#ApplicationThread
-public final void scheduleLaunchActivity(Intent intent, IBinder token, int ident,
-        ActivityInfo info, Configuration curConfig, Configuration overrideConfig,
-        CompatibilityInfo compatInfo, String referrer, IVoiceInteractor voiceInteractor,
-        int procState, Bundle state, PersistableBundle persistentState,
-        List<ResultInfo> pendingResults, List<ReferrerIntent> pendingNewIntents,
-        boolean notResumed, boolean isForward, ProfilerInfo profilerInfo) {
+        @Override
+        public boolean attachApplication(WindowProcessController wpc) throws RemoteException {
+            synchronized (mGlobalLockWithoutBoost) {
+                if (Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER)) {
+                    Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "attachApplication:" + wpc.mName);
+                }
+                try {
+                    // frameworks/base/services/core/java/com/android/server/wm/RootWindowContainer.java 
+                    return mRootWindowContainer.attachApplication(wpc);
+                } finally {
+                    Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
+                }
+            }
+        }
+```
 
-		// 发送启动Activity的Message
-    sendMessage(H.LAUNCH_ACTIVITY, r);
+又调用 RootWindowContainer 的 attachApplication：
+
+```java
+boolean attachApplication(WindowProcessController app) throws RemoteException {
+    app.mHasEverAttached = true;
+    final ArrayList<ActivityRecord> activities = mService.mStartingProcessActivities;
+    RemoteException remoteException = null;
+    boolean hasActivityStarted = false;
+    for (int i = activities.size() - 1; i >= 0; i--) {
+        final ActivityRecord r = activities.get(i);
+        if (app.mUid != r.info.applicationInfo.uid || !app.mName.equals(r.processName)) {
+            // The attaching process does not match the starting activity.
+            continue;
+        }
+        // Consume the pending record.
+        activities.remove(i);
+        final TaskFragment tf = r.getTaskFragment();
+        if (tf == null || r.finishing || r.app != null
+                // Ignore keyguard because the app may use show-when-locked when creating.
+                || !r.shouldBeVisible(true /* ignoringKeyguard */)
+                || !r.showToCurrentUser()) {
+            continue;
+        }
+        try {
+            final boolean canResume = r.isFocusable() && r == tf.topRunningActivity();
+            if (mTaskSupervisor.realStartActivityLocked(r, app, canResume,
+                    true /* checkConfig */)) {
+                hasActivityStarted = true;
+            }
+        } catch (RemoteException e) {
+            Slog.w(TAG, "Exception in new process when starting " + r, e);
+            remoteException = e;
+        }
+    }
+    if (remoteException != null) {
+        throw remoteException;
+    }
+    return hasActivityStarted;
 }
 ```
+
+启动第一个页面的 Activity。
+
+
 
 ## ActivityThread 与 Activity 启动
 
@@ -464,5 +554,4 @@ final void handleResumeActivity(IBinder token,
 
 
 
-[WMS添加Window过程](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
-
+[[WMS添加Window过程](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
