@@ -1,4 +1,4 @@
-## ActivityThread初始化
+## ActivityThread 与主线程 Looper 初始化
 
 ActivityThread 是 Android 程序应用的入口。Java 的 main 方法就在此类中。在 main 方法中会初始化主线程的 Looper。并创建了一个 ActivityThread 示例，调用其 attach 方法。最后通过  Looper.loop 方法开启循环读取 MessageQueue 中的消息。如果 MessageQueue  中没有消息，那么 Looper.loop 方法则一直处于阻塞状态。main 的核心代码如下:
 
@@ -50,7 +50,7 @@ public static @Nullable Looper myLooper() {
 
 关于 Looper 更多知识参考[Handler 实现原理](https://github.com/zhpanvip/AndroidNote/wiki/Handler%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86)。
 
-## ActivityThread 与 Activity 启动
+## ActivityThread 与 Application 的创建
 
 main方法中会调用ActivityThread的构造方法进行初始化，它的构造方法如下：
 
@@ -249,6 +249,8 @@ public final void scheduleLaunchActivity(Intent intent, IBinder token, int ident
     sendMessage(H.LAUNCH_ACTIVITY, r);
 }
 ```
+
+## ActivityThread 与 Activity 启动
 
    同样， 在ActivityThread的内部类H（继承Handler）中的handleMessage方法中判断如果是BIND_APPLICATION类型的消息则会调用了handleLaunchActivity(r, null)方法来启动Activity。
 
