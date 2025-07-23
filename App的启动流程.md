@@ -1,6 +1,6 @@
 ## 概述
 
-Activity 的启动是从客户端调用 Activity 的 startActivity 开始的。中间通过Instrumentation 调用`execStartActivity`，从 ActivityTaskManager 中获取  ActivityTaskManagerService（后续简称ATMS）。ATMS 位于 system_server 进程中，它继承了 IActivityTaskManager.Stub。也就是说 Instrumentation  中通过跨进程调用了 system_server 的中的代码进行 Activity 的启动。
+Activity 的启动是从客户端调用 Activity 的 startActivity 开始的。中间通过Instrumentation 调用`execStartActivity`，从 ActivityTaskManager 中获取  ActivityTaskManagerService（后续简称ATMS）。ATMS 运行在 system_server 进程中，它继承了 IActivityTaskManager.Stub。也就是说 Instrumentation  中通过跨进程调用了 system_server 的中的代码进行 Activity 的启动。
 
 在 ATMS 中经过一些了的方法调用，最终将启动过程交给了 ActivityStarter。在 ActivityStarter 中会查找当前启动的 Activity 的目标任务栈 Task。接着将启动流程交给了 Task。
 
