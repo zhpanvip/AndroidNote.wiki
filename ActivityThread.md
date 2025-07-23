@@ -345,4 +345,6 @@ boolean attachApplication(WindowProcessController app) throws RemoteException {
  见：[Activity 的启动流程#再探客户端的调用流程](https://github.com/zhpanvip/AndroidNote/wiki/Activity-%E7%9A%84%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B)
 
 
-[[WMS添加Window过程](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)
+
+
+[[WMS添加Window过程](https://github.com/zhpanvip/AndroidNote/wiki/WMS%E6%A0%B8%E5%BF%83%E5%88%86%E6%9E%90)]
