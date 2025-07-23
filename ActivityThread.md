@@ -1,14 +1,15 @@
 ## ActivityThread初始化
 
-ActivityThread 是 Android 程序应用的入口。Java 的 main 方法就在此类中。在 main 方法中会初始化主线程的 Looper。并实例化了一个 ActivityThread。最后通过  Looper.loop 方法开启循环读取 MessageQueue 中的消息。如果 MessageQueue  中没有消息，那么 Looper.loop 方法则一直处于阻塞状态。main 的核心代码如下:
+ActivityThread 是 Android 程序应用的入口。Java 的 main 方法就在此类中。在 main 方法中会初始化主线程的 Looper。并创建了一个 ActivityThread 示例，调用其 attach 方法。最后通过  Looper.loop 方法开启循环读取 MessageQueue 中的消息。如果 MessageQueue  中没有消息，那么 Looper.loop 方法则一直处于阻塞状态。main 的核心代码如下:
 
 ```java
 public static void main(String[] args) {
     // ...
 
     Looper.prepareMainLooper();
-		// 初始化ActivityThread
+    // 初始化ActivityThread
     ActivityThread thread = new ActivityThread();
+    // 调用自身的 attach 方法。
     thread.attach(false);
 
     if (sMainThreadHandler == null) {
