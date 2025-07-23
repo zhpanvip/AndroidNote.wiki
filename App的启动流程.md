@@ -1,5 +1,21 @@
 ## 概述
 
+Activity 的启动是从客户端调用 Activity 的 startActivity 开始的。中间通过Instrumentation 调用`execStartActivity`，从 ActivityTaskManager 中获取  ActivityTaskManagerService（后续简称ATMS）。ATMS 位于 system_server 进程中，它继承了 IActivityTaskManager.Stub。也就是说 Instrumentation  中通过跨进程调用了 system_server 的中的代码进行 Activity 的启动。
+
+在 ATMS 中经过一些了的方法调用，最终将启动过程交给了 ActivityStarter。在 ActivityStarter 中会查找当前启动的 Activity 的目标任务栈 Task。接着将启动流程交给了 Task。
+
+Task 中会根据 Activity 的启动模式以及任务栈的状态来确定是否需要重新创建 Activity，如果需要新创建 Activity，则通过 **ClientTransaction** 提交一个 LaunchActivityItem 事务项，并设置生命周期事务项为 ResumeActivityItem，开始启动 Activity。
+
+ClientTransaction  通过 **ActivityThread#ApplicationThread** 调用 scheduleTransaction 来执行设置的 ClientTransactionItem  。这里 ApplicationThread 是客户端的 Binder 代理。它继承了 IApplicationThread.Stub。至此，Activity的启动流程又从服务端回到了客户端。
+
+ApplicationThread 中通过 Handler 将 ClientTransaction发送给 ActivityThread，最终在 ActivityThread 中完成所有 ClientTransactionItem  的执行。
+
+LaunchActivityItem 与 ResumeActivityItem 都是继承自 ClientTransactionItem  ，其中 LaunchActivityItem  负责 Activity的创建与启动，而 ResumeActivityItem  则负责 Activity 的生命周期由 onCreate 执行到 onResume。在这个过程中还会初始化 PhoneWindow 以及关联 WindowManger。
+
+
+
+
+
 ## 一、前言
 
 在 《[不得不说的 Android Binder 机制与 AIDL](https://juejin.cn/post/6994057245113729038)》这篇文章中我们了解了通过如何通过 Binder 与 AIDL 进行跨进程通信，在另一篇文章 《[反思 Android 消息机制的设计与实现](https://juejin.cn/post/7110625878320775204)》深入探讨了 Handler 消息机制的实现原理。这两篇文章，尤其是通过 Binder 与 AIDL 跨进程通信这块内容是理解本篇文章的基础，如果现在还不了解的同学建议先去阅读这两篇文章。
