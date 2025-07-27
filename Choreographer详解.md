@@ -327,3 +327,8 @@ public void postFrameCallbackDelayed(FrameCallback callback, long delayMillis) {
 
 
 ## 五、Choreographer 与 Vsync 
+
+
+
+参考：
+https://blog.csdn.net/u010347226/article/details/125172662
