@@ -1,358 +1,329 @@
+在Android 4.1版本之前，由于屏幕的绘制没有一个良好的绘制周期和缓冲，丢帧和屏幕撕裂的问题非常严重。
 
+Google 在 2012 年的 I/O 大会上宣布 **Project Butter** 计划，并在 Android 4.1 中正式开始实施，以优化 UI 渲染流畅性的问题。Project Butter 对 **Android Display** 系统进行了重构优化，引入了三个核心元素，即 **VSYNC**、**Triple Buffering** 和 **Choreographer**，本文重点深入学习 **Choreographer** 有关的知识。
 
-## [屏幕刷新机制](https://github.com/zhpanvip/AndroidNote/wiki/%E5%B1%8F%E5%B9%95%E5%88%B7%E6%96%B0%E6%9C%BA%E5%88%B6)
+## 一、基础概念
 
-## 一、Choreographer概述
-1. ViewRootImpl的构造方法中会调用Choreographer的getInstance,并将Choreographer做成成员变量进行保存。
+- **VSYNC 垂直同步**
 
-2. Choreographer的getInstance则是从sThreadInstance中取出Choreographer
+**GPU** 厂商开发用于防止**屏幕撕裂**的技术方案，全称 **Vertical Synchronization**，即垂直同步，可简单的把它理解为一种**时钟中断**。
 
-3. sThreadInstance是一个ThreadLocal类型的静态成员变量，ThreadLocal初始化值实例化了一个Choreographer。
+- **刷新频率（Refresh Rate）**
 
-4. Choreographer的构造方法中会实例化一个Handler，然后根据是否使用Vsync来创建FrameDisplayEventReceiver，接着创建一个容量为4的CallbackQueues数组，并且实例化四个Callback存入数组中。
+屏幕在一秒内刷新画面的次数，刷新频率取决于硬件的固定参数，单位：**Hz（赫兹）**。如常见的 60 Hz、144 Hz，即每秒钟刷新 60 次或 144 次。
 
-   - CallbackQueues数组用于保存4中不同类型的Callback，分别为输入类型的callback、动画类型的callback、绘制类型的callback以及提交类型的callback
-   - Vsync的注册、申请、接收都是通过FrameDisplayEventReceiver实现的，注册之后会监听SurfaceFlinger的传来的Vsync事件，在收到Vsync事件后回调onVsync
+- **逐行扫描**
 
-   - onVsync中通过Handler将FrameDisplayEventReceiver自身添加到Message中post了出去，
-   - FrameDisplayEventReceiver实现了Runnable,因此执行Message时会执行它的run方法
-   - 在run方法中调用了doFrame开启帧绘制流程。
+显示器并不是一次性将画面的像素显示到屏幕上，而是从左到右边，从上到下逐行扫描显示像素点，不过这一过程快到人眼无法察觉到变化。以 60 Hz 刷新率的屏幕为例，即 1000 / 60 ≈ 16ms。
 
-5. doFrame中主会进行掉帧逻辑计算、记录帧绘制的信息、然后执行doCallback。
+- **帧速率 （Frame Rate）**
 
-   - Choreographer.doFrame() 处理 Choreographer 的第一个 callback ： input
-   - Choreographer.doFrame() 处理 Choreographer 的第二个 callback ： animation
-   - Choreographer.doFrame() 处理 Choreographer 的第三个 callback ： insets animation
-   - Choreographer.doFrame() 处理 Choreographer 的第四个 callback ： traversal
+表示 GPU 在一秒内绘制操作的帧数，单位：**fps**，全称 **Frames Per Second**，即每秒传输帧数。如在电影界采用 24 帧的速度足够使画面运行的非常流畅。而 Android 系统则采用更加流畅的 60 fps，即每秒钟绘制 60 帧画面。
 
-6. 开始执行View的绘制流程
+## 二、 Choreographer 概述
 
+**Choreographer** 直译为：**舞蹈编导**、**编舞者**，本质是一个 **Java** 类。简单来说，**Choreographer** 主要作用是协调输入、动画、和绘制等任务的执行时机，它从显示子系统接收定时脉冲（如垂直同步），然后安排渲染下一个显示 **Frame** 的部分工作。
 
+还可以使用 **Choreographer** 来监测应用的帧率，结合自定义 **FrameCallback** 使用，在下一个显示 Frame 被渲染时将触发 **FrameCallback** 接口类获取渲染完成时间。
 
+Choreographer 与 Vsync 配合，为上层 APP 的渲染提供一个稳定的 Message 处理时机。假定当前手机的是 60Hz 的刷新率，即 16.6ms 刷新一次。系统为了配合屏幕的刷新频率，将 Vsync 的周期也设置为 16.6ms。每隔16.6ms，Vsync信号就会唤醒Chroeographer来执行APP的绘制操作。
 
-
-
-
-## 二、Choreographer详解
-
-在Android 4.1版本之前，由于屏幕的绘制没有一个良好的绘制周期和缓冲，丢帧和屏幕撕裂的问题非常严重。Android4.1版本之后引入了Vsync、TripleBuffer和Choreographer来优化显示性能。
-
-Choreographer与Vsync配合，为上层APP的渲染提供一个稳定的Message处理时机。目前大部分手机都是60Hz的刷新率，即16.6ms刷新一次。系统为了配合屏幕的刷新频率，将Vsync的周期也设置为16.6ms。每隔16.6ms，Vsync信号就会唤醒Chroeographer来执行APP的绘制操作。
-
-
-
-Choreographer 扮演 Android 渲染链路中承上启下的角色：
-
-- **承上** 负责接收和处理APP的各种更新消息和回调，等到Vsync到来时统一处理。比如集中处理Input事件、Animation、Traversal(measure、layout、draw)，判断卡顿掉帧情况，记录Callback耗时等。
-
-- **启下** 负责请求和接收Vsync信号。
-
- **Choreographer + SurfaceFlinger + Vsync + TripleBuffer** 这一套从上到下的机制，保证了 Android App 可以以一个稳定的帧率运行，减少帧率波动带来的不适感.
-
-
-
-## Choreographer 的初始化
-
-
-
-Choreographer的初始化是使用ThreadLocal，可以看到，在ThreadLocal的初始化值时候实例化了Choreographer
+## 三、 Choreographer 的初始化
 
 ```java
-// Thread local storage for the choreographer.
-private static final ThreadLocal<Choreographer> sThreadInstance =
-        new ThreadLocal<Choreographer>() {
-    @Override
-    protected Choreographer initialValue() {
-        // 获取当前线程Looper
-        Looper looper = Looper.myLooper();
-        if (looper == null) {
-            throw new IllegalStateException("The current thread must have a looper!");
+public final class Choreographer {
+	// ThreadLocal 存储 Choreographer
+    private static final ThreadLocal<Choreographer> sThreadInstance =
+            new ThreadLocal<Choreographer>() {
+        @Override
+        protected Choreographer initialValue() {
+        	// 获取当前线程的 Looper 对象
+            Looper looper = Looper.myLooper();
+            // 如果当前线程没有关联 Looper 则抛出异常提示
+            if (looper == null) {
+                throw new IllegalStateException("The current thread must have a looper!");
+            }
+            // 使用当前线程的 Looper 创建 Choreographer 实例，注意这里传的第二个参数 source 是 VSYNC_SOURCE_APP
+            // 这个值是 DisplayEventReceiver.VSYNC_SOURCE_APP 也就是 0
+            // 与 ISurfaceComposer.h 中的 VsyncSource.eVsyncSourceApp 值保持同步，代表的就是 AppEventThread
+            Choreographer choreographer = new Choreographer(looper, VSYNC_SOURCE_APP);
+            // 如果 Looper 是主线程的，则将 choreographer 赋值给 mMainInstance
+            if (looper == Looper.getMainLooper()) {
+                mMainInstance = choreographer;
+            }
+            return choreographer;
         }
-        // 实例化Choreographer
-        return new Choreographer(looper);
-    }
-};
-```
-
-从上述代码可以看到，每个Looper都有自己的Choreographer，其他线程发送的回调只能运行在对应的Choreographer所属的Looper线程上。
-
-
-
-可以通过Choreographer的getInstance方法从ThreadLocal中获取Choreographer
-
-```java
-public static Choreographer getInstance() {
-    return sThreadInstance.get();
+    };
+	// Choreographer 静态实例
+    private static volatile Choreographer mMainInstance;
+    
+	// 线程级单例，获取调用线程的 Choreographer 实例，必须由已关联有 Looper 的线程调用，否则抛出异常
+	public static Choreographer getInstance() {
+	    return sThreadInstance.get();
+	}
 }
 ```
 
-在ViewRootImpl的构造方法中就有此代码：
+可以看到 Choreographer 内部有一个静态的 sThreadInstance，由于 sThreadInstance 是一个静态成员变量。因此 sThreadInstance 会在 Choreographer 的类加载时被初始化。源码中重写了 ThreadLocal 的 initialValue 方法。在这个方法中首先获取了当前线程的 Looper,然后实例化了Choreographer，并将其存入到了  ThreadLocal 中。
+
+另外，Choreographer 还提供了一个 getInstance 方法。从 sThreadInstance 中来获取 Choreographer 。由此可见 Choreographer 与 Looper 一样都是一个线程级别的单例。
+
+Choreographer 在其构造方法中会初始化一些用到的数据。其构造方法如下：
 
 ```java
-public ViewRootImpl(Context context, Display display) {
-    ...
-    mChoreographer = Choreographer.getInstance();
+public final class Choreographer {
 
-}
-```
-
-Choreographer的构造方法如下：
-
-```java
-private Choreographer(Looper looper) {
-    mLooper = looper;
-    // 初始化FrameHandler
-    mHandler = new FrameHandler(looper);
-    // 根据是否使用了VSYNC来创建一个FrameDisplayEventReceiver
-    mDisplayEventReceiver = USE_VSYNC ? new FrameDisplayEventReceiver(looper) : null;
-    mLastFrameTimeNanos = Long.MIN_VALUE;
-
-    mFrameIntervalNanos = (long)(1000000000 / getRefreshRate());
-    // CALLBACK_LAST + 1 = 4，创建一个容量为4的CallbackQueue数组，用来存放4种不同的Callback
-    mCallbackQueues = new CallbackQueue[CALLBACK_LAST + 1];
-    for (int i = 0; i <= CALLBACK_LAST; i++) {
-        mCallbackQueues[i] = new CallbackQueue();
-    }
-}
-```
-
-上述代码中先创建了一个Handler，接着使用USE_VSYNC查看是否使用了Vsync同步机制。如果是，则创建一个FrameDisplayEventReceiver对象用来请求并接受Vsync事件。
-
-接着，创建了一个大小为4的数组，用于保存不同类型的Callback,有如下四种：
-
-
-
-```java
-    /**
-     *输入Callback类型，Runs first.
-     */
-    public static final int CALLBACK_INPUT = 0; 
-
-    /**
-     * 动画Callback类型，Runs before traversals.
-     */
-    public static final int CALLBACK_ANIMATION = 1;
-
-    /**
-     * View绘制Callback类型，处理layout和draw.  Runsafter all other 
-     * asynchronous messages have been handled.
-     */
-    public static final int CALLBACK_TRAVERSAL = 2;
-
-    /**
-     * 提交Callback类型.  Handles post-draw operations for the frame.
-     * Runs after traversal completes.  
-     */
-    public static final int CALLBACK_COMMIT = 3;
-```
-
-
-
-Vsync的注册、申请、接收都是通过FrameDisplayEventReceiver实现的。 FrameDisplayEventReceiver 继承 DisplayEventReceiver ， 有三个比较重要的方法，代码如下：
-
-
-
-```java
-private final class FrameDisplayEventReceiver extends DisplayEventReceiver
-        implements Runnable {
-    private boolean mHavePendingVsync;
-    private long mTimestampNanos;
-    private int mFrame;
-
-    public FrameDisplayEventReceiver(Looper looper) {
-        super(looper);
-    }
-
-    // Vsync信号回调
-    @Override
-    public void onVsync(long timestampNanos, int builtInDisplayId, int frame) {
-
-        if (builtInDisplayId != SurfaceControl.BUILT_IN_DISPLAY_ID_MAIN) {
-            // 请求Vsync信号
-            scheduleVsync();
-            return;
+    public static final int CALLBACK_COMMIT = 4;
+    private static final int CALLBACK_LAST = CALLBACK_COMMIT;
+    
+    private Choreographer(Looper looper, int vsyncSource) {
+    	// 当前线程的 Looper
+        mLooper = looper;
+        // 创建 FrameHandler 处理消息
+        mHandler = new FrameHandler(looper);
+        // 是否启用 VSync，启用则创建 FrameDisplayEventReceiver 对象接收 VSync 脉冲信号
+        mDisplayEventReceiver = USE_VSYNC
+                ? new FrameDisplayEventReceiver(looper, vsyncSource)
+                : null;
+        // 初始化上一个 frame 渲染的时间点
+        mLastFrameTimeNanos = Long.MIN_VALUE;
+    	// getRefreshRate() 获取刷新率，Android 手机屏幕是 60Hz 的刷新频率
+    	// 计算帧率，即渲染一帧的时间约等于 16666.66ns ≈ 16.6ms 
+        mFrameIntervalNanos = (long)(1000000000 / getRefreshRate());
+    	// 创建回调队列 CallbackQueue 默认容量大小是 5 的链表数组，存放要执行的输入、动画、绘制等任务
+        mCallbackQueues = new CallbackQueue[CALLBACK_LAST + 1];
+        for (int i = 0; i <= CALLBACK_LAST; i++) {
+        	// 每个子元素为链表，用于存相同类型的任务：输入、动画、绘制等任务
+        	//（CALLBACK_INPUT、CALLBACK_ANIMATION、CALLBACK_TRAVERSAL）
+            mCallbackQueues[i] = new CallbackQueue();
         }
-
-        long now = System.nanoTime();
-        if (timestampNanos > now) {
-            Log.w(TAG, "Frame time is " + ((timestampNanos - now) * 0.000001f)
-                    + " ms in the future!  Check that graphics HAL is generating vsync "
-                    + "timestamps using the correct timebase.");
-            timestampNanos = now;
-        }
-
-        if (mHavePendingVsync) {
-            Log.w(TAG, "Already have a pending vsync event.  There should only be "
-                    + "one at a time.");
-        } else {
-            mHavePendingVsync = true;
-        }
-
-        mTimestampNanos = timestampNanos;
-        mFrame = frame;
-        Message msg = Message.obtain(mHandler, this);
-        msg.setAsynchronous(true);
-        mHandler.sendMessageAtTime(msg, timestampNanos / TimeUtils.NANOS_PER_MS);
-    }
-    // scheduleVsync方法位于DisplayEventReceiver中，用来请求Vsync信号,如下
-    // public void scheduleVsync() {
-    //    ...
-    //    nativeScheduleVsync(mReceiverPtr);
-    // }  
-
-    // 执行doFrame
-    @Override
-    public void run() {
-        mHavePendingVsync = false;
-        doFrame(mTimestampNanos, mFrame);
+        // b/68769804: For low FPS experiments.
+        setFPSDivisor(SystemProperties.getInt(ThreadedRenderer.DEBUG_FPS_DIVISOR, 1));
     }
 }
 ```
 
- FrameDisplayEventReceiver在初始化的时候通过监听文件句柄在Vsync信号到来时回调onVsync，如下：
+Choreographer 的构造方法的核心有以下几点：
 
+- 首先实例化了一个 FrameHandler，FrameHandler 是一个继承自 Handler 的类。这个后边再分析。
 
+- 根据 USE_VSYNC  变量判断当前是否启用 Vsync 同步机制。该值是通过读取系统属性 debug.choreographer.vsync 来获取的，Android 在 4.1 之后默认启用该机制。因此这里默认创建了 **FrameDisplayEventReceiver** 对象用户请求并接受 Vsync 信号。
+- 给 mLastFrameTimeNanos 赋初始值，mLastFrameTimeNanos 表示上一帧渲染的开始时间。
+- 根据刷新了计算每帧画面的时间间隔并保存到 mFrameIntervalNanos 
+- 初始化一个 mCallbackQueues 的数组，这个数组长度为5，表示 5 种不同的任务类型，例如**输入（CALLBACK_INPUT）**、**动画（CALLBACK_ANIMATION）**、**绘制（CALLBACK_TRAVERSAL）**等类型。数组的成员类型为 CallbackQueue。CallbackQueue 内部封装了一个 CallbackRecord 类型的链表，每种类型任务可能有多个，相同的类型以链表形式存储。
+
+## 四、 Choreographer 在系统源码中的应用
+
+上一节中分析了 Choreographer  的初始化过程。其中提到 mCallbackQueues  数组中存储了5 种不同类型的任务类型。下面举两个类型的 CallbackQueue  在系统源码中使用的例子来更全面的了解 Choreographer 。
+
+### 1. View的渲染流程与 Choreographer 
+
+在分析学习 View 绘制流程有关的源码时，刷新 View 可以使用 View # invalidate() 方法 或 View # requestLayout() 方法，但不管调用哪一个方法，流程都会走到 ViewRootImpl # scheduleTraversals() 方法，代码如下：
 
 ```java
-// android/view/DisplayEventReceiver.java
-public DisplayEventReceiver(Looper looper, int vsyncSource) {
-    ......
-    mMessageQueue = looper.getQueue();
-    mReceiverPtr = nativeInit(new WeakReference<DisplayEventReceiver>(this), mMessageQueue,
-            vsyncSource);
+// ViewRootImpl 初始化时会实例化 Choreographer
+public final class ViewRootImpl implements ViewParent,
+        View.AttachInfo.Callbacks, ThreadedRenderer.DrawCallbacks {
+    final Choreographer mChoreographer;
+    public ViewRootImpl(Context context, Display display, IWindowSession session,
+            boolean useSfChoreographer) {
+        ......
+        mChoreographer = useSfChoreographer
+                ? Choreographer.getSfInstance() : Choreographer.getInstance();
+        ......
+	}
+
+	@UnsupportedAppUsage
+	void scheduleTraversals() {
+		// 注意这个标志位,多次调用时只有这个标志位为 false 时才有效,保证同时有多次调用时只会执行一次
+	    if (!mTraversalScheduled) {
+	        mTraversalScheduled = true;
+	        // 通过 MessageQueue # postSyncBarrier() 设置 Handler 的同步屏障消息
+	        mTraversalBarrier = mHandler.getLooper().getQueue().postSyncBarrier();
+	        // Choreographer 通过 postCallback 提交一个任务,mTraversalRunnable 是要执行的回调
+	        // 注意这里 token 传值为 null
+	        mChoreographer.postCallback(
+	                Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
+	        if (!mUnbufferedInputDispatch) {
+	            scheduleConsumeBatchedInput();
+	        }
+	        notifyRendererOfFramePending();
+	        pokeDrawLockIfNeeded();
+	    }
+	}
 }
+
 ```
 
-简单来说，FrameDisplayEventReceiver 的初始化过程中，通过 BitTube(本质是一个 socket pair)，来传递和请求 Vsync 事件，当 SurfaceFlinger 收到 Vsync 事件之后，通过 appEventThread 将这个事件通过 BitTube 传给 DisplayEventDispatcher ，DisplayEventDispatcher 通过 BitTube 的接收端监听到 Vsync 事件之后，回调 Choreographer.FrameDisplayEventReceiver.onVsync ，触发开始一帧的绘制.
-
-
-
-## Choreographer的doFrame
-
-
-
-Choreographer 处理绘制的逻辑核心在 Choreographer.doFrame 方法中，FrameDisplayEventReceiver.onVsync post 了自己，其 run 方法直接调用了 doFrame 开始一帧的逻辑处理。doFrame 函数主要做下面几件事：
-
-- 计算掉帧逻辑
-- 记录帧绘制信息
-- 执行 CALLBACK_INPUT、CALLBACK_ANIMATION、CALLBACK_INSETS_ANIMATION、CALLBACK_TRAVERSAL、CALLBACK_COMMIT
-
-### 计算掉帧逻辑
+在 scheduleTraversals 中会通过 Choreographer 的 postCallback 提交一个 CALLBACK_TRAVERSAL 的Runnable。postCallback 源码如下：
 
 ```java
-void doFrame(long frameTimeNanos, int frame) {
-    final long startNanos;
+@UnsupportedAppUsage
+@TestApi
+public void postCallback(int callbackType, Runnable action, Object token) {
+    postCallbackDelayed(callbackType, action, token, 0);
+}
+
+/**
+ * Posts a callback to run on the next frame after the specified delay.
+ * <p>
+ * The callback runs once then is automatically removed.
+ * </p>
+ *
+ * @param callbackType The callback type.
+ * @param action The callback action to run during the next frame after the specified delay.
+ * @param token The callback token, or null if none.
+ * @param delayMillis The delay time in milliseconds.
+ *
+ * @see #removeCallback
+ * @hide
+ */
+@UnsupportedAppUsage
+@TestApi
+public void postCallbackDelayed(int callbackType,
+        Runnable action, Object token, long delayMillis) {
+    if (action == null) {
+        throw new IllegalArgumentException("action must not be null");
+    }
+    if (callbackType < 0 || callbackType > CALLBACK_LAST) {
+        throw new IllegalArgumentException("callbackType is invalid");
+    }
+
+    postCallbackDelayedInternal(callbackType, action, token, delayMillis);
+}
+
+private void postCallbackDelayedInternal(int callbackType,
+        Object action, Object token, long delayMillis) {
+    if (DEBUG_FRAMES) {
+        Log.d(TAG, "PostCallback: type=" + callbackType
+                + ", action=" + action + ", token=" + token
+                + ", delayMillis=" + delayMillis);
+    }
+
     synchronized (mLock) {
-        ... 
-          
-        long intendedFrameTimeNanos = frameTimeNanos;
-        startNanos = System.nanoTime();
-        final long jitterNanos = startNanos - frameTimeNanos;
-        if (jitterNanos >= mFrameIntervalNanos) {
-            final long skippedFrames = jitterNanos / mFrameIntervalNanos;
-            if (skippedFrames >= SKIPPED_FRAME_WARNING_LIMIT) {
-                Log.i(TAG, "Skipped " + skippedFrames + " frames!  "
-                        + "The application may be doing too much work on its main thread.");
-            }
-            ...
+        final long now = SystemClock.uptimeMillis();
+        final long dueTime = now + delayMillis;
+        mCallbackQueues[callbackType].addCallbackLocked(dueTime, action, token);
+
+        if (dueTime <= now) {
+            scheduleFrameLocked(now);
+        } else {
+            Message msg = mHandler.obtainMessage(MSG_DO_SCHEDULE_CALLBACK, action);
+            msg.arg1 = callbackType;
+            msg.setAsynchronous(true);
+            mHandler.sendMessageAtTime(msg, dueTime);
         }
-
-       ...
-}
-```
-
-Vsync 信号到来的时候会标记一个 start_time ，执行 doFrame 的时候标记一个 end_time ，这两个时间差就是 Vsync 处理时延，也就是掉帧。
-
-
-
-### 记录帧绘制信息
-
-Choreographer 中 FrameInfo 来负责记录帧的绘制信息，doFrame 执行的时候，会把每一个关键节点的绘制时间记录下来，我们使用 dumpsys gfxinfo 就可以看到。当然 Choreographer 只是记录了一部分，剩余的部分在 hwui 那边来记录。
-
-doFrame 函数记录从 Vsync time 到 markPerformTraversalsStart 的时间
-
-
-
-```java
-void doFrame(long frameTimeNanos, int frame) {
-    ...
-    mFrameInfo.setVsync(intendedFrameTimeNanos, frameTimeNanos);
-    // 处理 CALLBACK_INPUT Callbacks 
-    mFrameInfo.markInputHandlingStart();
-    // 处理 CALLBACK_ANIMATION Callbacks
-    mFrameInfo.markAnimationsStart();
-    // 处理 CALLBACK_INSETS_ANIMATION Callbacks
-    // 处理 CALLBACK_TRAVERSAL Callbacks
-    mFrameInfo.markPerformTraversalsStart();
-    // 处理 CALLBACK_COMMIT Callbacks
-    ...
-}
-```
-
-
-
-## 执行 Callbacks
-
-```java
-void doFrame(long frameTimeNanos, int frame) {
-    ...
-    // 处理 CALLBACK_INPUT Callbacks 
-    doCallbacks(Choreographer.CALLBACK_INPUT, frameTimeNanos);
-    // 处理 CALLBACK_ANIMATION Callbacks
-    doCallbacks(Choreographer.CALLBACK_ANIMATION, frameTimeNanos);
-    // 处理 CALLBACK_INSETS_ANIMATION Callbacks
-    doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameTimeNanos);
-    // 处理 CALLBACK_TRAVERSAL Callbacks
-    doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameTimeNanos);
-    // 处理 CALLBACK_COMMIT Callbacks
-    doCallbacks(Choreographer.CALLBACK_COMMIT, frameTimeNanos);
-    ...
-}
-```
-
-
-
-**Input 回调调用栈**一般是执行 ViewRootImpl.ConsumeBatchedInputRunnable
-
-```java
-// android/view/ViewRootImpl.java
-final class ConsumeBatchedInputRunnable implements Runnable {
-    @Override
-    public void run() {
-        doConsumeBatchedInput(mChoreographer.getFrameTimeNanos());
     }
 }
-void doConsumeBatchedInput(long frameTimeNanos) {
-    if (mConsumeBatchedInputScheduled) {
-        mConsumeBatchedInputScheduled = false;
-        if (mInputEventReceiver != null) {
-            if (mInputEventReceiver.consumeBatchedInputEvents(frameTimeNanos)
-                    && frameTimeNanos != -1) {
-                scheduleConsumeBatchedInput();
-            }
+```
+
+最终，在 postCallbackDelayedInternal 方法中，获取了 CALLBACK_TRAVERSAL  对应的 CallbackQueue，并调用了其 addCallbackLocked 将 Runnable 作为参数传入。addCallbackLocked 源码如下:
+
+```java
+public void addCallbackLocked(long dueTime, Object action, Object token) {
+    CallbackRecord callback = obtainCallbackLocked(dueTime, action, token);
+    CallbackRecord entry = mHead;
+    if (entry == null) {
+        mHead = callback;
+        return;
+    }
+    if (dueTime < entry.dueTime) {
+        callback.next = entry;
+        mHead = callback;
+        return;
+    }
+    while (entry.next != null) {
+        if (dueTime < entry.next.dueTime) {
+            callback.next = entry.next;
+            break;
         }
-        doProcessInputEvents();
+        entry = entry.next;
     }
+    entry.next = callback;
 }
 ```
 
-Input 时间经过处理，最终会传给 DecorView 的 dispatchTouchEvent，这就到了我们熟悉的 Input 事件分发.
+可以看到上述代码 action 封装到了 CallbackRecord 中，并根据 dueTime 将其插入到了链表的合适位置。
 
-**Traversal 调用栈** 
+### 2. Android 动画与 Choreographer 
+
+ ValueAnimator 是 Android 动效中经常用到的一个类，它的使用方法如下：
+
 
 ```java
-// android/view/ViewRootImpl.java
-void scheduleTraversals() {
-    if (!mTraversalScheduled) {
-        mTraversalScheduled = true;
-        
-        mTraversalBarrier = mHandler.getLooper().getQueue().postSyncBarrier();
-        mChoreographer.postCallback(
-                Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
-    }
+   ValueAnimator valueAnimator = ValueAnimator.ofFloat(0,1);
+   valueAnimator.setDuration(200);
+   valueAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+       @Override
+       public void onAnimationUpdate(ValueAnimator animation) {
+         int animatedValue = (int) animation.getAnimatedValue();
+         Log.e("ValueAnimator","animatedValue-------"+animatedValue);
+       }
+    });
+    valueAnimator.start();
+```
+
+ValueAnimator 的实现其实也和 Choreographer 有关系。看下 ValueAnimator#start 的源码：
+
+```java
+private void start(boolean playBackwards) {
+
+ 	// ...
+    addAnimationCallback(0);
+
+    // ... 
 }
 ```
 
-执行ViewRootImpl的scheduleTraversals开启测量绘制流程。
+start 方法中调用了 addAnimationCallback 方法。addAnimationCallback 源码如下：
 
-https://androidperformance.com/2019/10/22/Android-Choreographer/#Choreographer-%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96
+```java
+private void addAnimationCallback(long delay) {
+    if (!mSelfPulse) {
+        return;
+    }
+    getAnimationHandler().addAnimationFrameCallback(this, delay);
+}
+```
+
+又调用了 AnimationHandler 的 addAnimationFrameCallback 方法，addAnimationFrameCallback 方法源码如下：
+
+```java
+public void addAnimationFrameCallback(final AnimationFrameCallback callback, long delay) {
+    if (mAnimationCallbacks.size() == 0) {
+        getProvider().postFrameCallback(mFrameCallback);
+    }
+	// ...
+}
+```
+
+getProvider 方法获取到的是一个 MyFrameCallbackProvider 的实例，它的 postFrameCallback 源码如下：
+
+```Java
+public void postFrameCallback(Choreographer.FrameCallback callback) {
+    mChoreographer.postFrameCallback(callback);
+}
+```
+
+可见这里是调用了 Choreographer 的 postFrameCallback 方法。继续看下 postFrameCallback 的源码：
+
+```Java
+public void postFrameCallback(FrameCallback callback) {
+    postFrameCallbackDelayed(callback, 0);
+}
+
+public void postFrameCallbackDelayed(FrameCallback callback, long delayMillis) {
+    if (callback == null) {
+        throw new IllegalArgumentException("callback must not be null");
+    }
+
+    postCallbackDelayedInternal(CALLBACK_ANIMATION,
+            callback, FRAME_CALLBACK_TOKEN, delayMillis);
+}
+```
+
+可以看到，这里最终跟 View 的渲染流程一样调用了 postCallbackDelayedInternal 方法，不同的是这里的类型是 CALLBACK_ANIMATION。
+
+
+
+## 五、Choreographer 与 Vsync 
