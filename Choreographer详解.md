@@ -26,7 +26,7 @@ Google 在 2012 年的 I/O 大会上宣布 **Project Butter** 计划，并在 An
 
 还可以使用 **Choreographer** 来监测应用的帧率，结合自定义 **FrameCallback** 使用，在下一个显示 Frame 被渲染时将触发 **FrameCallback** 接口类获取渲染完成时间。
 
-Choreographer 与 Vsync 配合，为上层 APP 的渲染提供一个稳定的 Message 处理时机。假定当前手机的是 60Hz 的刷新率，即 16.6ms 刷新一次。系统为了配合屏幕的刷新频率，将 Vsync 的周期也设置为 16.6ms。每隔16.6ms，Vsync信号就会唤醒Chroeographer来执行APP的绘制操作。
+Choreographer 与 Vsync 配合，为上层 APP 的渲染提供一个稳定的 Message 处理时机。假定当前手机的是 60Hz 的刷新率，即 16.6ms 刷新一次。系统为了配合屏幕的刷新频率，将 Vsync 的周期也设置为 16.6ms。每隔16.6ms，Vsync信号就会唤醒 Chroeographer来执行APP的绘制操作。
 
 ## 三、 Choreographer 的初始化
 
@@ -106,13 +106,258 @@ public final class Choreographer {
 Choreographer 的构造方法的核心有以下几点：
 
 - 首先实例化了一个 FrameHandler，FrameHandler 是一个继承自 Handler 的类。这个后边再分析。
-
 - 根据 USE_VSYNC  变量判断当前是否启用 Vsync 同步机制。该值是通过读取系统属性 debug.choreographer.vsync 来获取的，Android 在 4.1 之后默认启用该机制。因此这里默认创建了 **FrameDisplayEventReceiver** 对象用户请求并接受 Vsync 信号。
 - 给 mLastFrameTimeNanos 赋初始值，mLastFrameTimeNanos 表示上一帧渲染的开始时间。
 - 根据刷新了计算每帧画面的时间间隔并保存到 mFrameIntervalNanos 
 - 初始化一个 mCallbackQueues 的数组，这个数组长度为5，表示 5 种不同的任务类型，例如**输入（CALLBACK_INPUT）**、**动画（CALLBACK_ANIMATION）**、**绘制（CALLBACK_TRAVERSAL）**等类型。数组的成员类型为 CallbackQueue。CallbackQueue 内部封装了一个 CallbackRecord 类型的链表，每种类型任务可能有多个，相同的类型以链表形式存储。
 
-## 四、 Choreographer 在系统源码中的应用
+构造方法中初始化了一些成员变量，其中比较重要的两个成员变量是 FrameHandler 与 FrameDisplayEventReceiver
+
+#### FrameHandler 
+
+FrameHandler 是 Choreographer 的一个内部类，源码如下：
+
+```java
+private final class FrameHandler extends Handler {
+    public FrameHandler(Looper looper) {
+        super(looper);
+    }
+
+    @Override
+    public void handleMessage(Message msg) {
+        switch (msg.what) {
+            case MSG_DO_FRAME:         
+                doFrame(System.nanoTime(), 0, new DisplayEventReceiver.VsyncEventData());
+                break;
+            case MSG_DO_SCHEDULE_VSYNC:
+                doScheduleVsync();
+                break;
+            case MSG_DO_SCHEDULE_CALLBACK:
+                doScheduleCallback(msg.arg1);
+                break;
+        }
+    }
+}
+```
+
+- **MSG_DO_FRAME** 当收到 Vsync 信号后执行 doFrame 开始渲染页面帧。
+- **MSG_DO_SCHEDULE_VSYNC** 向系统底层请求下一次VSYNC信号
+- **MSG_DO_SCHEDULE_CALLBACK** 请求执行延迟任务回调*
+
+
+
+#### FrameDisplayEventReceiver
+
+FrameDisplayEventReceiver 也是 Choreographer 中的一个内部类。 源码如下：
+
+```java
+private final class FrameDisplayEventReceiver extends DisplayEventReceiver
+        implements Runnable {
+    private boolean mHavePendingVsync;
+    private long mTimestampNanos;
+    private int mFrame;
+    private final VsyncEventData mLastVsyncEventData = new VsyncEventData();
+
+    FrameDisplayEventReceiver(Looper looper, int vsyncSource, long layerHandle) {
+        super(looper, vsyncSource, /* eventRegistration */ 0, layerHandle);
+    }
+
+    // TODO(b/116025192): physicalDisplayId is ignored because SF only emits VSYNC events for
+    // the internal display and DisplayEventReceiver#scheduleVsync only allows requesting VSYNC
+    // for the internal display implicitly.
+    @Override
+    public void onVsync(long timestampNanos, long physicalDisplayId, int frame,
+            VsyncEventData vsyncEventData) {
+        try {
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                Trace.traceBegin(Trace.TRACE_TAG_VIEW,
+                        "Choreographer#onVsync "
+                                + vsyncEventData.preferredFrameTimeline().vsyncId);
+            }
+            // Post the vsync event to the Handler.
+            // The idea is to prevent incoming vsync events from completely starving
+            // the message queue.  If there are no messages in the queue with timestamps
+            // earlier than the frame time, then the vsync event will be processed immediately.
+            // Otherwise, messages that predate the vsync event will be handled first.
+            long now = System.nanoTime();
+            if (timestampNanos > now) {
+                Log.w(TAG, "Frame time is " + ((timestampNanos - now) * 0.000001f)
+                        + " ms in the future!  Check that graphics HAL is generating vsync "
+                        + "timestamps using the correct timebase.");
+                timestampNanos = now;
+            }
+
+            if (mHavePendingVsync) {
+                Log.w(TAG, "Already have a pending vsync event.  There should only be "
+                        + "one at a time.");
+            } else {
+                mHavePendingVsync = true;
+            }
+
+            mTimestampNanos = timestampNanos;
+            mFrame = frame;
+            mLastVsyncEventData.copyFrom(vsyncEventData);
+            Message msg = Message.obtain(mHandler, this);
+            msg.setAsynchronous(true);
+            mHandler.sendMessageAtTime(msg, timestampNanos / TimeUtils.NANOS_PER_MS);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+        }
+    }
+
+    @Override
+    public void run() {
+        mHavePendingVsync = false;
+        doFrame(mTimestampNanos, mFrame, mLastVsyncEventData);
+    }
+}
+```
+
+可以看到 FrameDisplayEventReceiver  继承了 DisplayEventReceiver。**DisplayEventReceiver** 是一个抽象类。当 Vsync 信号到来时会调用 DisplayEventReceiver 的 dispatchVsync 方法，在这个方法中又调用了 onVsync。而FrameDisplayEventReceiver 重写了 onVsync 方法。
+
+onVsync 方法的核心是构建了一个 Message ，这个 Message 持有 FrameDisplayEventReceiver，FrameDisplayEventReceiver 实现了 Runnable 接口。 因此在通过 FrameHandler 发送消息后最终会执行 FrameDisplayEventReceiver 的 run 方法。
+
+而 run 方法中的核心则是调用了 doFrame 去完成帧的绘制逻辑。doFrame 方法的源码如下：
+
+
+
+```java
+public final class Choreographer {
+    // Set a limit to warn about skipped frames.
+    // Skipped frames imply jank.
+    private static final int SKIPPED_FRAME_WARNING_LIMIT = SystemProperties.getInt(
+            "debug.choreographer.skipwarning", 30);
+	// ...
+	void doFrame(long frameTimeNanos, int frame,
+            DisplayEventReceiver.VsyncEventData vsyncEventData) {
+        final long startNanos; 
+        final long frameIntervalNanos = vsyncEventData.frameInterval; // 帧间隔
+        try {
+			// ...
+            synchronized (mLock) {
+                // ...
+				// 设置将要处理的当前帧的时间戳
+                long intendedFrameTimeNanos = frameTimeNanos;
+                startNanos = System.nanoTime();	// 记录实际开始执行当前 frame 的时间
+                final long jitterNanos = startNanos - frameTimeNanos; // 计算时间差值
+                if (jitterNanos >= frameIntervalNanos) { // 时间差值大于等于帧间隔，即发生了跳帧
+                    final long skippedFrames = jitterNanos / frameIntervalNanos; // 计算跳帧数
+                    // 跳帧超过 30 打印日志提醒，SKIPPED_FRAME_WARNING_LIMIT 通过读取
+                    // 系统属性 debug.choreographer.skipwarning 来获取的，默认是 30
+                    if (skippedFrames >= SKIPPED_FRAME_WARNING_LIMIT) {
+                        Log.i(TAG, "Skipped " + skippedFrames + " frames!  "
+                                + "The application may be doing too much work on its main thread.");
+                    }
+                    // 计算实际开始当前 frame 的时间戳与帧间隔的偏移值
+                    final long lastFrameOffset = jitterNanos % frameIntervalNanos;
+                    // ...
+                    // 修正偏移值，下一帧的时间戳开始值要减去计算得出的偏移值
+                    frameTimeNanos = startNanos - lastFrameOffset; 
+                }
+
+                if (frameTimeNanos < mLastFrameTimeNanos) {
+                    // ...
+                    traceMessage("Frame time goes backward");
+                    // 当前帧的时间小于上一个帧的时间，可能是由于先前跳帧的缘故，申请并等待下一次 VSync 信号到来
+                    scheduleVsyncLocked();
+                    return;
+                }
+
+                if (mFPSDivisor > 1) {
+                    long timeSinceVsync = frameTimeNanos - mLastFrameTimeNanos;
+                    if (timeSinceVsync < (frameIntervalNanos * mFPSDivisor) && timeSinceVsync > 0) {
+                        traceMessage("Frame skipped due to FPSDivisor");
+                        // 由于 FPSDivisor 导致跳帧，继续申请并等待下一次 VSync 信号到来
+                        scheduleVsyncLocked();
+                        return;
+                    }
+                }
+				// 记录当前 Frame 信息
+                mFrameInfo.setVsync(intendedFrameTimeNanos, frameTimeNanos, vsyncEventData.id,
+                        vsyncEventData.frameDeadline, startNanos, vsyncEventData.frameInterval);
+                // 收到 VSync 信号当前帧调度完，mFrameScheduled 标志位重置为 false，以便下一轮请求使用
+                mFrameScheduled = false;
+                mLastFrameTimeNanos = frameTimeNanos; // 记录上一次 Frame 渲染的时间
+                mLastFrameIntervalNanos = frameIntervalNanos; // 记录上一次 Frame 渲染的帧间隔
+                mLastVsyncEventData = vsyncEventData; // 记录上一次 VSync 事件信息
+            }
+			// 动画锁定为当前线程的固定值
+            AnimationUtils.lockAnimationClock(frameTimeNanos / TimeUtils.NANOS_PER_MS);
+			// 按照事件类型的优先级执行 CallBack
+            mFrameInfo.markInputHandlingStart();
+            // 输入事件，首先执行
+            doCallbacks(Choreographer.CALLBACK_INPUT, frameTimeNanos, frameIntervalNanos);
+            mFrameInfo.markAnimationsStart();
+            // 动画事件，在 CALLBACK_INSETS_ANIMATION 之前执行
+            doCallbacks(Choreographer.CALLBACK_ANIMATION, frameTimeNanos, frameIntervalNanos);
+            // 插入更新动画事件，INPUT 和 ANIMATION 后面执行，TRAVERSAL 之前执行
+            doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameTimeNanos, frameIntervalNanos);
+			// 处理布局和绘制事件，在处理完上述异步消息之后运行
+            mFrameInfo.markPerformTraversalsStart();
+            doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameTimeNanos, frameIntervalNanos);
+			// 提交，和提交任务有关（在 API Level 23 添加），最后执⾏，遍历完成的提交操作，⽤来修正动画启动时间
+            doCallbacks(Choreographer.CALLBACK_COMMIT, frameTimeNanos, frameIntervalNanos);
+        } finally {
+            AnimationUtils.unlockAnimationClock();
+            Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+        }
+		// ...
+    }
+    // ...
+}
+
+```
+
+- 获取正在运行的 Java 虚拟机的当前时间，单位为纳秒，然后从数组链表 mCallbackQueues 中获取指定类型的链表 CallbackQueue，之后调用 CallbackQueue # extractDueCallbacksLocked() 方法并传入刚才获取到的时间，来确定链表 CallbackQueue 中是否有 CallbackRecord 的执行时间已经到了。参见 3.4 回调队列 CallBackQueue 中的图示和介绍。
+- 遍历获取到的 callbacks 链表获取 CallbackRecord 对象，然后执行 CallbackRecord 对象的 run() 方法。
+
+```java
+	void doCallbacks(int callbackType, long frameTimeNanos, long frameIntervalNanos) {
+        CallbackRecord callbacks;
+        synchronized (mLock) {
+        	// 获取正在运行的 Java 虚拟机的当前时间，单位为纳秒，以此来确定回调何时执行
+            // 因为帧中的前期处理阶段可能会发布应在下一阶段运行的回调，例如导致动画启动的输入事件
+            final long now = System.nanoTime();
+            // 从数组链表 mCallbackQueues 中获取指定类型的链表
+            callbacks = mCallbackQueues[callbackType].extractDueCallbacksLocked(
+                    now / TimeUtils.NANOS_PER_MS);
+            if (callbacks == null) { // 没有查找到 callbackType 对应的链表，则直接返回
+                return;
+            }
+            mCallbacksRunning = true;
+
+            // 对于 CALLBACK_COMMIT 类型的事件要更新调整其执行时间、不过多讨论
+            if (callbackType == Choreographer.CALLBACK_COMMIT) {
+                // ...
+            }
+        }
+        try {
+            Trace.traceBegin(Trace.TRACE_TAG_VIEW, CALLBACK_TRACE_TITLES[callbackType]);
+            // 遍历 callbacks 链表获取 CallbackRecord 对象
+            for (CallbackRecord c = callbacks; c != null; c = c.next) {
+                ......
+                // 执行 CallbackRecord 对象的 run() 方法
+                c.run(frameTimeNanos);
+            }
+        } finally {
+            synchronized (mLock) {
+                mCallbacksRunning = false;
+                // 回收 callbacks，置空其内部 CallbackRecord 保存的信息，重组并赋值给 mCallbackPool 链表
+                do {
+                    final CallbackRecord next = callbacks.next;
+                    recycleCallbackLocked(callbacks);
+                    callbacks = next;
+                } while (callbacks != null);
+            }
+            Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+        }
+    }
+    // ...
+```
+
+CallbackRecord 的 run() 方法中，根据 token 判断当前回调类型，这里暂时不分析 FRAME_CALLBACK_TOKEN 类型的，只分析 Runnable 并执行其 run() 方法，在 1. 初探 Choreographer 的使用 中通过 Choreographer # postCallback() 方法提交一个任务 TraversalRunnable，将任务 TraversalRunnable 和执行时间一起被封装成 CallbackRecord，因此这里执行的就是 TraversalRunnable 的 run() 方法。
+
+##  Choreographer 在系统源码中的应用
 
 上一节中分析了 Choreographer  的初始化过程。其中提到 mCallbackQueues  数组中存储了5 种不同类型的任务类型。下面举两个类型的 CallbackQueue  在系统源码中使用的例子来更全面的了解 Choreographer 。
 
