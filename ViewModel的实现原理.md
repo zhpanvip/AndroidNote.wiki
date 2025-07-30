@@ -1,18 +1,14 @@
 ## 一、ViewModel的使用
 
-在页面（Activity/Fragment）很简单的情况下，通常我们会将UI交互，数据获取与处理等相关业务逻辑，全部写在页面中，但是在页面复杂的情况下，这样做是不合适的，它不符合“**单一责任**”原则。页面只应该负责接收用户的交互，以及将数据展示到屏幕上，相关数据应该单独存放和处理。
+在页面（Activity/Fragment）很简单的情况下，通常我们会将 UI 交互，数据获取与处理等相关业务逻辑，全部写在页面中，但是在页面复杂的情况下，这样做是不合适的，它不符合“**单一责任**”原则。页面只应该负责接收用户的交互，以及将数据展示到屏幕上，相关数据应该单独存放和处理。
 
-为此，Android为我们提供了**ViewModel**类，专门用于存放应用程序页面所需的数据。它将页面所需的数据从页面中剥离出来，页面只需要处理用户交互，以及负责展示数据的工作。
+为此，Android为我们提供了 **ViewModel** 类，专门用于存放应用程序页面所需的数据。它将页面所需的数据从页面中剥离出来，页面只需要处理用户交互，以及负责展示数据的工作。
 
 ![v2-48b149d7b2f75c79173ff6f7a32b62db_720w](https://user-images.githubusercontent.com/19853475/129429940-26022154-bb28-43a4-839b-849ca9f0bf2a.jpeg)
 
 另外，如果我们的应用程序支持横竖屏切换，当用户旋转手机屏幕时，我们还需要考虑数据的存储与恢复。如果数据不进行存储，那么通常我们还需要重新去获取一次。
 
-而ViewModel能为我们解决这个问题，它独立于配置变化。也就是说，屏幕旋转导致的Activity重建，并不会影响到ViewModel的生命周期。
-
-![img](https://user-gold-cdn.xitu.io/2019/3/21/1699bd67cfefec24?imageView2/0/w/1280/h/960/format/webp/ignore-error/1)
-
-
+而 ViewModel 能为我们解决这个问题，它独立于配置变化。也就是说，屏幕旋转导致的 Activity 重建，并不会影响到 ViewModel 的生命周期。
 
 ### 1. 引入ViewModel
 
@@ -109,6 +105,45 @@ public class MyFragment extends Fragment {
 ## 二、ViewModel的实现原理
 
 
+
+### onRetainNonConfigurationInstance 
+
+`onRetainNonConfigurationInstance` 是 Activity 类提供的一个特殊方法，主要用于在配置更改期间保留非配置相关的数据。当设备配置发生改变导致 Activity 被销毁并重建时，系统会在 `onStop()` 和 `onDestroy()` 之间调用此方法。`onRetainNonConfigurationInstance` 返回的对象一定会通过`getLastNonConfigurationInstance()`传递给新 Activity 实例。
+
+与`onSaveInstanceState`相比，`onRetainNonConfigurationInstance`的主要优势在于：
+
+- 可以保存任意对象而不仅限于Bundle可序列化数据
+
+- 适合保存大型对象如位图、网络连接或运行中的线程
+
+- 避免了序列化和反序列化的性能开销
+
+onRetainNonConfigurationInstance  方法的使用示例如下：
+
+```java
+// 旧 Activity 中保存数据
+@Override
+public Object onRetainNonConfigurationInstance() {
+    final MyDataObject data = collectMyLoadedData();
+    return data;
+}
+
+// 新 Activity 获取数据
+@Override
+public void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.main);
+
+    final MyDataObject data = (MyDataObject) getLastNonConfigurationInstance();
+    if (data == null) {
+        data = loadMyData();
+    }
+}
+```
+
+Android 的 ViewModel 组件内部就是利用了这一机制来保持 ViewModel 实例在配置更改时不销毁。当 Activity 因配置更改重建时，ViewModelStore 会通过 `onRetainNonConfigurationInstance` 保存下来，新的 Activity 实例再从中获取 ViewMode。
+
+接下来分析 ViewModel 的具体实现。
 
 ###  1.ViewModelProvider的构造方法
 
@@ -453,8 +488,6 @@ getLastNonConfigurationInstance的调用其实前边代码已经有提到，就�
 
 
 最后，还有一点比较重要，就是onRetainNonConfigurationInstance的调用时机，这点涉及到的东西也比较多，就不再这里赘述了，可以参考[ViewModel源码研究之聊聊onSaveInstanceState和onRetainNonConfigurationInstance的区别](https://juejin.cn/post/6987566061499449357)这篇文章
-
-
 
 
 
