@@ -106,7 +106,7 @@ public class MyFragment extends Fragment {
 
 
 
-### onRetainNonConfigurationInstance 
+### 1. onRetainNonConfigurationInstance 
 
 `onRetainNonConfigurationInstance` 是 Activity 类提供的一个特殊方法，主要用于在配置更改期间保留非配置相关的数据。当设备配置发生改变导致 Activity 被销毁并重建时，系统会在 `onStop()` 和 `onDestroy()` 之间调用此方法。`onRetainNonConfigurationInstance` 返回的对象一定会通过`getLastNonConfigurationInstance()`传递给新 Activity 实例。
 
@@ -145,7 +145,7 @@ Android 的 ViewModel 组件内部就是利用了这一机制来保持 ViewModel
 
 接下来分析 ViewModel 的具体实现。
 
-###  1.ViewModelProvider的构造方法
+###  2. ViewModelProvider的构造方法
 
 
 
@@ -230,7 +230,7 @@ public ViewModelProvider(@NonNull ViewModelStore store, @NonNull Factory factory
 
 
 
-### 2.ViewModelProvider的get方法
+### 3. ViewModelProvider的get方法
 
 实例化了ViewModelProvider后会调用ViewModelProvider的get方法。代码如下：
 
@@ -354,7 +354,7 @@ public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
 
 
 
-### 3. ViewModelStore
+### 4. ViewModelStore
 
 上一节猜测ViewModelStore是一个存储K-V结构的数据类型，那么来看下它的源码。
 
@@ -441,7 +441,7 @@ public ComponentActivity() {
 
 全局搜素发现只有在ComponentActivity构造方法中有一处调用了ViewModelStore的clear方法，很显然，这里是通过LifeCycle监听Activity的销毁事件，然后才对ViewModel进行了清理。
 
-### 4.ViewModelStore的状态保存
+### 5.ViewModelStore的状态保存
 
 我们知道，屏幕旋转时候Activity会经历销毁和重建的过程，那么ViewModelStore是什么时候被保存的呢？其实是在ComponentActivity的onRetainNonConfigurationInstance方法中，代码如下：
 
@@ -484,10 +484,6 @@ public Object getLastNonConfigurationInstance() {
 ```
 
 getLastNonConfigurationInstance的调用其实前边代码已经有提到，就是在ensureViewModelStore中。ensureViewModelStore除了在getViewModelProvider中调用外，还会在生命周期的回调中被调用，代码在上边也有贴出。
-
-
-
-最后，还有一点比较重要，就是onRetainNonConfigurationInstance的调用时机，这点涉及到的东西也比较多，就不再这里赘述了，可以参考[ViewModel源码研究之聊聊onSaveInstanceState和onRetainNonConfigurationInstance的区别](https://juejin.cn/post/6987566061499449357)这篇文章
 
 
 
