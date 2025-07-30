@@ -1,15 +1,14 @@
-WorkManager的实现原理
 
 ### 作用
 
-WorkManager是Android jetpack提供执行后台任务的管理组件。使用WorkManager运行的任务，即使退出杀掉APP，也可以保证任务能够正常执行。
-如果应用正在运行时执行任务，WorkManager可以在新线程中执行，如果应用为运行，WorkManager会选择一种合适的方式来执行后台任务。使用哪种方式取决于API和包依赖项。WorkManager可能会使用JobScheduler,Firebase JobDispatcher或者AlarmManager
+WorkManager 是Android jetpack 提供执行后台任务的管理组件。使用 WorkManager 运行的任务，即使退出杀掉APP，也可以保证任务能够正常执行。
+如果应用正在运行时执行任务，WorkManager 可以在新线程中执行，如果应用为运行，WorkManager 会选择一种合适的方式来执行后台任务。使用哪种方式取决于API和包依赖项。WorkManager 可能会使用 JobScheduler, Firebase JobDispatcher 或者 AlarmManager
 
 确保重要的后台任务一定会执行（非及时性的任务，如上传日志、同步数据等）
 
 ### 简单使用
 
-1.编写执行任务的Worker
+1.编写执行任务的 Worker
 
 ```java
 public class MainWorker1 extends Worker {
@@ -66,7 +65,7 @@ WorkManager.getInstance(this).enqueue(oneTimeWorkRequest);
     WorkManager.getInstance(this).enqueue(request);
 ```
 4.执行周期任务
-OneTimeWorkRequest的任务只能执行一次，如果是周期性的任务可以使用 PeriodicWorkRequest。
+OneTimeWorkRequest 的任务只能执行一次，如果是周期性的任务可以使用 PeriodicWorkRequest。
 
 ```java
     //  制定一个每隔1小时执行一次的Request 
@@ -91,7 +90,7 @@ OneTimeWorkRequest的任务只能执行一次，如果是周期性的任务可�
 
 ### 实现原理
 
-WorkManager会将任务保存到Room数据库中，系统通过JobScheduler或者AlarmManager来执行。
+WorkManager 会将任务保存到Room数据库中，系统通过 JobScheduler 或者 AlarmManager 来执行。
 
 #### WorkManager初始化过程
 
@@ -115,7 +114,7 @@ public class WorkManagerInitializer extends ContentProvider {
 }
 
 ```
-2.WorkManager中initialize方法调用WorkManagerImpl的initialize，并实例化WorkManagerImpl。
+2.WorkManager 中 initialize 方法调用 WorkManagerImpl 的 initialize，并实例化 WorkManagerImpl。
 
 ```java
     public static void initialize(@NonNull Context context, @NonNull Configuration configuration) {
@@ -135,7 +134,7 @@ public class WorkManagerInitializer extends ContentProvider {
 
 ```
 
-3.WorkManagerImpl构造方法中会创建Room数据库与任务执行器Schedulers
+3.WorkManagerImpl 构造方法中会创建 Room 数据库与任务执行器 Schedulers
 ```java
     public WorkManagerImpl(
             @NonNull Context context,
@@ -168,7 +167,7 @@ public class WorkManagerInitializer extends ContentProvider {
     }
 ```
 
-createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的后台执行器
+createBestAvailableBackgroundScheduler 方法中会根据 SDK 版本创建对应的后台执行器
 ```java
     @NonNull
     static Scheduler createBestAvailableBackgroundScheduler(
@@ -193,9 +192,9 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
     }
 ```
 
-#### WorkManager执行过程
+#### WorkManager 执行过程
 
-1.以WorkManager.getInstance(this).enqueue(oneTimeWorkRequest)为入口最终会追踪到WorkManagerImpl的enqueue方法
+1.以 `WorkManager.getInstance(this).enqueue(oneTimeWorkRequest)` 为入口最终会追踪到 WorkManagerImpl 的 enqueue 方法
 ```java
     public Operation enqueue(
             @NonNull List<? extends WorkRequest> workRequests) {
@@ -210,7 +209,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
     }
 ```
 
-2.WorkContinuationImpl的enqueue方法中将EnqueueRunnable加入线程池
+2.WorkContinuationImpl 的 enqueue 方法中将 EnqueueRunnable 加入线程池
 ```java
     @Override
     public @NonNull Operation enqueue() {
@@ -228,7 +227,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
         return mOperation;
     }
 ```
-3. 线程池执行EnqueueRunnable的run方法
+3. 线程池执行 EnqueueRunnable 的 run 方法
 ```java
     @Override
     public void run() {
@@ -250,7 +249,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
     }
 
 ```
-Schedulers最终会循环遍历执行Scheduler
+Schedulers 最终会循环遍历执行 Scheduler
 ```java
     public void scheduleWorkInBackground() {
         WorkManagerImpl workManager = mWorkContinuation.getWorkManagerImpl();
@@ -262,7 +261,7 @@ Schedulers最终会循环遍历执行Scheduler
 
 ```
 
-以GreedyScheduler为例
+以 GreedyScheduler 为例
 
 ```java
 public void schedule(@NonNull WorkSpec... workSpecs) {
@@ -312,7 +311,7 @@ public void schedule(@NonNull WorkSpec... workSpecs) {
     }
 
 ```
-WorkManagerImpl中开始执行任务
+WorkManagerImpl 中开始执行任务
 ```java
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -333,7 +332,7 @@ WorkManagerImpl中开始执行任务
 
 ```
 
-线程池调用StartWorkRunnable的run方法
+线程池调用 StartWorkRunnable 的 run 方法
 
 ```java
     @Override
@@ -341,7 +340,7 @@ WorkManagerImpl中开始执行任务
         mWorkManagerImpl.getProcessor().startWork(mWorkSpecId, mRuntimeExtras);
     }
 ```
-执行Processor的startWork，在这个方法中执行WorkerWrapper的run方法：
+执行 Processor 的 startWork，在这个方法中执行 WorkerWrapper 的 run 方法：
 
 ```java
     @WorkerThread
@@ -352,4 +351,4 @@ WorkManagerImpl中开始执行任务
         runWorker();
     }
 ```
-runWorker方法中最终会执行Worker的startWork方法，这个方法即使用WorkManager中自定义的Worker。
+runWorker 方法中最终会执行 Worker 的 startWork 方法，这个方法即使用 WorkManager 中自定义的 Worker。
