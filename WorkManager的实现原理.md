@@ -1,14 +1,14 @@
 
 ### 作用
 
-WorkManager 是Android jetpack 提供执行后台任务的管理组件。使用 WorkManager 运行的任务，即使退出杀掉APP，也可以保证任务能够正常执行。
+WorkManager 是 Android jetpack 提供执行后台任务的管理组件。使用 WorkManager 运行的任务，即使退出杀掉APP，也可以保证任务能够正常执行。
 如果应用正在运行时执行任务，WorkManager 可以在新线程中执行，如果应用为运行，WorkManager 会选择一种合适的方式来执行后台任务。使用哪种方式取决于API和包依赖项。WorkManager 可能会使用 JobScheduler, Firebase JobDispatcher 或者 AlarmManager
 
 确保重要的后台任务一定会执行（非及时性的任务，如上传日志、同步数据等）
 
 ### 简单使用
 
-1.编写执行任务的 Worker
+1. 编写执行任务的 Worker
 
 ```java
 public class MainWorker1 extends Worker {
@@ -38,7 +38,7 @@ public class MainWorker1 extends Worker {
 
 ```
 
-2.执行任务
+2. 执行任务
 
 ```java
 OneTimeWorkRequest oneTimeWorkRequest =
@@ -47,7 +47,7 @@ OneTimeWorkRequest oneTimeWorkRequest =
 WorkManager.getInstance(this).enqueue(oneTimeWorkRequest);
 ```
 
-3.添加约束条件
+3. 添加约束条件
 ```java
 
         // 约束条件，必须满足条件，才能执行后台任务 （在连接网络，插入电源 并且 处于空闲时）
@@ -64,7 +64,7 @@ WorkManager.getInstance(this).enqueue(oneTimeWorkRequest);
     // 加入队列
     WorkManager.getInstance(this).enqueue(request);
 ```
-4.执行周期任务
+4. 执行周期任务
 OneTimeWorkRequest 的任务只能执行一次，如果是周期性的任务可以使用 PeriodicWorkRequest。
 
 ```java
@@ -94,7 +94,7 @@ WorkManager 会将任务保存到Room数据库中，系统通过 JobScheduler �
 
 #### WorkManager初始化过程
 
-1.WorkManager会在清单文件中生成一个ContentProvider，在第一次打开APP的时候便会执行WorkManager.getInstance进行单利的初始化工作。
+1. WorkManager会在清单文件中生成一个ContentProvider，在第一次打开APP的时候便会执行WorkManager.getInstance进行单利的初始化工作。
 ```xml
         <provider
             android:name="androidx.work.impl.WorkManagerInitializer"
@@ -114,7 +114,7 @@ public class WorkManagerInitializer extends ContentProvider {
 }
 
 ```
-2.WorkManager 中 initialize 方法调用 WorkManagerImpl 的 initialize，并实例化 WorkManagerImpl。
+2. WorkManager 中 initialize 方法调用 WorkManagerImpl 的 initialize，并实例化 WorkManagerImpl。
 
 ```java
     public static void initialize(@NonNull Context context, @NonNull Configuration configuration) {
@@ -134,7 +134,7 @@ public class WorkManagerInitializer extends ContentProvider {
 
 ```
 
-3.WorkManagerImpl 构造方法中会创建 Room 数据库与任务执行器 Schedulers
+3. WorkManagerImpl 构造方法中会创建 Room 数据库与任务执行器 Schedulers
 ```java
     public WorkManagerImpl(
             @NonNull Context context,
@@ -194,7 +194,7 @@ createBestAvailableBackgroundScheduler 方法中会根据 SDK 版本创建对应
 
 #### WorkManager 执行过程
 
-1.以 `WorkManager.getInstance(this).enqueue(oneTimeWorkRequest)` 为入口最终会追踪到 WorkManagerImpl 的 enqueue 方法
+1. 以 `WorkManager.getInstance(this).enqueue(oneTimeWorkRequest)` 为入口最终会追踪到 WorkManagerImpl 的 enqueue 方法
 ```java
     public Operation enqueue(
             @NonNull List<? extends WorkRequest> workRequests) {
@@ -209,7 +209,7 @@ createBestAvailableBackgroundScheduler 方法中会根据 SDK 版本创建对应
     }
 ```
 
-2.WorkContinuationImpl 的 enqueue 方法中将 EnqueueRunnable 加入线程池
+2. WorkContinuationImpl 的 enqueue 方法中将 EnqueueRunnable 加入线程池
 ```java
     @Override
     public @NonNull Operation enqueue() {
