@@ -10,7 +10,8 @@ WorkManager是Android jetpack提供执行后台任务的管理组件。使用Wor
 ### 简单使用
 
 1.编写执行任务的Worker
-```
+
+```java
 public class MainWorker1 extends Worker {
 
     private final static String TAG = MainWorker1.class.getSimpleName();
@@ -40,7 +41,7 @@ public class MainWorker1 extends Worker {
 
 2.执行任务
 
-```
+```java
 OneTimeWorkRequest oneTimeWorkRequest =
         new OneTimeWorkRequest.Builder(MainWorker1.class).build();
 
@@ -48,7 +49,7 @@ WorkManager.getInstance(this).enqueue(oneTimeWorkRequest);
 ```
 
 3.添加约束条件
-```
+```java
 
         // 约束条件，必须满足条件，才能执行后台任务 （在连接网络，插入电源 并且 处于空闲时）
     Constraints constraints = new Constraints.Builder()
@@ -67,7 +68,7 @@ WorkManager.getInstance(this).enqueue(oneTimeWorkRequest);
 4.执行周期任务
 OneTimeWorkRequest的任务只能执行一次，如果是周期性的任务可以使用 PeriodicWorkRequest。
 
-```
+```java
     //  制定一个每隔1小时执行一次的Request 
     PeriodicWorkRequest periodicWorkRequest
             = new PeriodicWorkRequest.Builder(MainWorker3.class, 1, TimeUnit.HOURS).build();
@@ -95,7 +96,7 @@ WorkManager会将任务保存到Room数据库中，系统通过JobScheduler或�
 #### WorkManager初始化过程
 
 1.WorkManager会在清单文件中生成一个ContentProvider，在第一次打开APP的时候便会执行WorkManager.getInstance进行单利的初始化工作。
-```
+```xml
         <provider
             android:name="androidx.work.impl.WorkManagerInitializer"
             android:exported="false"
@@ -103,7 +104,7 @@ WorkManager会将任务保存到Room数据库中，系统通过JobScheduler或�
             android:authorities="com.zhangpan.myapplication.workmanager-init"
             android:directBootAware="false" />
 ```
-```
+```java
 public class WorkManagerInitializer extends ContentProvider {
     @Override
     public boolean onCreate() {
@@ -116,7 +117,7 @@ public class WorkManagerInitializer extends ContentProvider {
 ```
 2.WorkManager中initialize方法调用WorkManagerImpl的initialize，并实例化WorkManagerImpl。
 
-```
+```java
     public static void initialize(@NonNull Context context, @NonNull Configuration configuration) {
         synchronized (sLock) {
             if (sDelegatedInstance == null) {
@@ -135,7 +136,7 @@ public class WorkManagerInitializer extends ContentProvider {
 ```
 
 3.WorkManagerImpl构造方法中会创建Room数据库与任务执行器Schedulers
-```
+```java
     public WorkManagerImpl(
             @NonNull Context context,
             @NonNull Configuration configuration,
@@ -154,7 +155,7 @@ public class WorkManagerInitializer extends ContentProvider {
         internalInit(context, configuration, workTaskExecutor, database, schedulers, processor);
     }
 ```
-```
+```java
     public List<Scheduler> createSchedulers(
             @NonNull Context context,
             @NonNull TaskExecutor taskExecutor) {
@@ -168,7 +169,7 @@ public class WorkManagerInitializer extends ContentProvider {
 ```
 
 createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的后台执行器
-```
+```java
     @NonNull
     static Scheduler createBestAvailableBackgroundScheduler(
             @NonNull Context context,
@@ -195,7 +196,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
 #### WorkManager执行过程
 
 1.以WorkManager.getInstance(this).enqueue(oneTimeWorkRequest)为入口最终会追踪到WorkManagerImpl的enqueue方法
-```
+```java
     public Operation enqueue(
             @NonNull List<? extends WorkRequest> workRequests) {
 
@@ -210,7 +211,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
 ```
 
 2.WorkContinuationImpl的enqueue方法中将EnqueueRunnable加入线程池
-```
+```java
     @Override
     public @NonNull Operation enqueue() {
         // Only enqueue if not already enqueued.
@@ -228,7 +229,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
     }
 ```
 3. 线程池执行EnqueueRunnable的run方法
-```
+```java
     @Override
     public void run() {
         try {
@@ -250,7 +251,7 @@ createBestAvailableBackgroundScheduler方法中会根据SDK版本创建对应的
 
 ```
 Schedulers最终会循环遍历执行Scheduler
-```
+```java
     public void scheduleWorkInBackground() {
         WorkManagerImpl workManager = mWorkContinuation.getWorkManagerImpl();
         Schedulers.schedule(
@@ -263,7 +264,7 @@ Schedulers最终会循环遍历执行Scheduler
 
 以GreedyScheduler为例
 
-```
+```java
 public void schedule(@NonNull WorkSpec... workSpecs) {
 
         registerExecutionListenerIfNeeded();
@@ -312,7 +313,7 @@ public void schedule(@NonNull WorkSpec... workSpecs) {
 
 ```
 WorkManagerImpl中开始执行任务
-```
+```java
 
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     public void startWork(@NonNull String workSpecId) {
@@ -334,7 +335,7 @@ WorkManagerImpl中开始执行任务
 
 线程池调用StartWorkRunnable的run方法
 
-```
+```java
     @Override
     public void run() {
         mWorkManagerImpl.getProcessor().startWork(mWorkSpecId, mRuntimeExtras);
@@ -342,7 +343,7 @@ WorkManagerImpl中开始执行任务
 ```
 执行Processor的startWork，在这个方法中执行WorkerWrapper的run方法：
 
-```
+```java
     @WorkerThread
     @Override
     public void run() {
