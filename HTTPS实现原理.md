@@ -1,4 +1,4 @@
-HTTPS（Hypertext Transfer Protocol Secure）是一种通过计算机网络进行安全通信的传输协议。**HTTPS经由HTTP进行通信，但利用TLS来加密数据包。**HTTPS开发的主要目的，是提供对网站服务器的身份认证，保护交换数据的隐私与完整性。
+HTTPS（Hypertext Transfer Protocol Secure）是一种通过计算机网络进行安全通信的传输协议。**HTTPS经由HTTP进行通信，但利用TLS来加密数据包。** HTTPS开发的主要目的，是提供对网站服务器的身份认证，保护交换数据的隐私与完整性。
 
 > HTTPS: 在HTTP之下增加一个安全层TLS，来保证HTTP的加密传输
 
