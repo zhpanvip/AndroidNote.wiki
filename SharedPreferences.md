@@ -71,8 +71,7 @@ public File getSharedPreferencesPath(String name) {
 
 mSharedPrefsPaths记录了所有SP文件，以文件名为key，具体文件为value。
 
-```java 
-
+```java 
 @Override
 public SharedPreferences getSharedPreferences(File file, int mode) {
     SharedPreferencesImpl sp;
@@ -609,7 +608,33 @@ public class QueuedWork {
 
 ## apply方法为什么会引起ANR？
 
- apply的中写入操作也是在异步线程执行，不会导致主线程卡顿，但是如果异步任务执行时间过长，当ActvityThread执行了handleStopActivity或者handleServiceArgs或者handlePauseActivity 等方法的时候都会调用QueuedWork.waitToFinish()方法,而此方法中会在异步任务执行完成前一直阻塞住主线程，所以卡顿问题就产生了
+调用 apply 方法时候会向 QueuedWork 中加入一个 Runnable，代码如下：
+
+
+```java
+public void apply() {
+      final long startTime = System.currentTimeMillis();
+			// 提交到内存
+      final MemoryCommitResult mcr = commitToMemory();
+      final Runnable awaitCommit = new Runnable() {
+              @Override
+              public void run() {
+                  try {
+                      // 等待写入磁盘文件
+                      mcr.writtenToDiskLatch.await();
+                  } catch (InterruptedException ignored) {
+                  }
+              }
+          };
+
+      QueuedWork.addFinisher(awaitCommit);
+    	// ...
+  }
+```
+
+awaitCommit 这个 Runnable 中会调用 mcr.writtenToDiskLatch.await() 。`writtenToDiskLatch`是一个 `CountDownLatch`对象，它初始化时有一个计数值，调用 **`await()`** 方法后会**阻塞**当前线程，直到这个门闩的计数值通过 `countDown()`方法减到 0。也就是这个 Runnable 执行的时候，如果没有完成磁盘写入，则会一直阻塞调用 apply 方法的线程。
+
+当 ActvityThread 执行了 handleStopActivity 或者 handleServiceArgs 或者 handlePauseActivity 等方法的时候都会调用QueuedWork.waitToFinish() 方法,而此方法中会在异步任务执行完成前一直阻塞住主线程，所以卡顿问题就产生了
 
 ```java
 public static void waitToFinish() {
@@ -668,20 +693,7 @@ public static void waitToFinish() {
 }
 ```
 
-会从sFinishers队列中取出数据然后执行run方法，别忘了在apply的方法中，我们还添加了QueuedWork.addFinisher(awaitCommit); 这个awaitCommit 就得到执行了但是awaitCommit中的代码是阻塞的代码，等待写入线程执行完毕才能唤起此线程
-
-```java
-final Runnable awaitCommit = new Runnable() {
-        public void run() {
-            try {
-                mcr.writtenToDiskLatch.await();
-            } catch (InterruptedException ignored) {
-            }
-        }
-    };
-```
-
-如果 apply中的写入代码不执行完，主线程就一直卡住了，也就出现了我们上面的问题
+会从sFinishers队列中取出数据然后执行run方法如果 apply中的写入代码不执行完，主线程就一直卡住了，也就出现了我们上面的问题
 
 ## 面试题：SharedPreferences 为什么会导致 ANR？
 
@@ -692,7 +704,7 @@ SharedPreferences 导致 ANR（应用无响应）的核心原因与线程阻塞�
 - commit() 直接在主线程执行磁盘写入，若数据量大或磁盘性能差，会直接阻塞主线程，引发 ANR
 - apply() 方法的异步写入导致 ANR。虽然 apply() 是异步的，但它会将写入任务加入 QueuedWork 队列，由系统在合适的时机（如 Activity/Service 生命周期切换时）执行。若此时主线程调用 handleStopActivity 等方法，会触发 QueuedWork.waitToFinish()，等待所有异步写入完成。若写入任务耗时（如大文件或频繁操作），主线程会被阻塞，导致 ANR。
 
-**2. ​初始化时的数据加载阻塞**
+**2. 初始化时的数据加载阻塞**
 
 SharedPreferences 首次加载时需从磁盘解析 XML 文件到内存，若文件过大（如存储大量键值对），子线程的加载过程可能耗时较长，导致后续 getXxx() 方法调用时主线程阻塞
 
