@@ -59,7 +59,7 @@
 ### 项目相关问题
 
 - [项目 1](https://github.com/zhpanvip/resume/blob/main/project3.md)
-- [项目 3](https://github.com/zhpanvip/resume/blob/main/project2.md)
+- [项目 2](https://github.com/zhpanvip/resume/blob/main/project2.md)
 - [项目 3](https://github.com/zhpanvip/resume/blob/main/project1.md)
 - [HRQ&A](https://github.com/zhpanvip/AndroidNote/wiki/HR%E9%9D%A2%E5%B8%B8%E9%97%AE%E9%97%AE%E9%A2%98)
 
